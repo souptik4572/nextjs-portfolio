@@ -1,107 +1,72 @@
 "use client";
-import { useEffect, useCallback } from "react";
+import { useEffect, useId, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 import { createPortal } from "react-dom";
+import { useOverlay } from "@/hooks/useOverlay";
 
 interface ModalProps {
   open: boolean;
+  /** Must be stable (wrap in useCallback). */
   onClose: () => void;
-  title?: string;
+  title: string;
   children: React.ReactNode;
 }
 
-/**
- * Accessible modal dialog built with Framer Motion.
- * - Backdrop click & Escape key to close
- * - Focus-trap–friendly (portal-rendered)
- * - Scroll-locked while open
- */
+/** Accessible dialog, rendered above everything. Closes on backdrop click, Escape or the button. */
 export default function Modal({ open, onClose, title, children }: ModalProps) {
-  // Lock body scroll when open
+  const titleId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+  useOverlay(open, onClose, panelRef);
+
   useEffect(() => {
-    if (open) {
-      document.body.style.overflow = "hidden";
-    }
-    return () => {
-      document.body.style.overflow = "";
-    };
+    if (open) panelRef.current?.focus();
   }, [open]);
 
-  // Escape key handler
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    },
-    [onClose],
-  );
+  if (typeof window === "undefined") return null;
 
-  useEffect(() => {
-    if (open) {
-      window.addEventListener("keydown", handleKeyDown);
-    }
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, handleKeyDown]);
-
-  const content = (
+  return createPortal(
     <AnimatePresence>
       {open && (
-        <>
-          {/* Backdrop */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          onClick={onClose}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+        >
           <motion.div
-            key="backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm"
-            onClick={onClose}
-            aria-hidden
-          />
-
-          {/* Panel */}
-          <motion.div
-            key="panel"
+            ref={panelRef}
             role="dialog"
             aria-modal
-            aria-label={title ?? "Dialog"}
-            initial={{ opacity: 0, scale: 0.95, y: 24 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 24 }}
+            aria-labelledby={titleId}
+            tabIndex={-1}
+            initial={{ scale: 0.95, y: 24 }}
+            animate={{ scale: 1, y: 0 }}
+            exit={{ scale: 0.95, y: 24 }}
             transition={{ type: "spring", stiffness: 400, damping: 30 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-line bg-background shadow-2xl focus:outline-none"
           >
-            <div
-              className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto pointer-events-auto rounded-2xl border border-slate-200/60 dark:border-slate-700/50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-2xl shadow-black/10 dark:shadow-black/40"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {/* Header */}
-              <div className="sticky top-0 z-10 flex items-center justify-between px-6 pt-5 pb-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-b border-slate-200/40 dark:border-slate-700/30 rounded-t-2xl">
-                {title && (
-                  <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-                    {title}
-                  </h2>
-                )}
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="ml-auto w-8 h-8 flex items-center justify-center rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                  aria-label="Close"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-
-              {/* Body */}
-              <div className="px-6 py-5">{children}</div>
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-background px-6 py-4">
+              <h2 id={titleId} className="text-xl font-semibold text-foreground">
+                {title}
+              </h2>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close"
+                className="-mr-2 grid h-10 w-10 place-items-center rounded-full text-muted transition-colors hover:bg-panel hover:text-foreground"
+              >
+                <X size={20} aria-hidden />
+              </button>
             </div>
+            <div className="px-6 py-5">{children}</div>
           </motion.div>
-        </>
+        </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
-
-  // Render into a portal so the modal sits above everything
-  if (typeof window === "undefined") return null;
-  return createPortal(content, document.body);
 }

@@ -78,7 +78,7 @@ A second route (`/dev`) exposes an **interactive browser terminal** where visito
 
 - [Tailwind CSS 3](https://tailwindcss.com/) — utility-first CSS with class-based dark mode
 - [Framer Motion 11](https://www.framer.com/motion/) — animation library
-- [FontShare](https://www.fontshare.com/) — Archivo (headings) + Clash Display (body)
+- [FontShare](https://www.fontshare.com/) — Clash Display (headings), Archivo (body), JetBrains Mono (labels and code)
 
 **UI Components & Libraries**
 

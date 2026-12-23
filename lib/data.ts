@@ -11,6 +11,18 @@ export type SectionKey =
 	| "education"
 	| "contact";
 
+/** Every section the site can render, in the order used when none is configured. */
+export const SECTION_KEYS: readonly SectionKey[] = [
+	"intro",
+	"experience",
+	"skills",
+	"projects",
+	"achievements",
+	"notable_offers",
+	"education",
+	"contact",
+];
+
 /** Each section entry has an enabled flag and an explicit display order */
 export type SectionEntry = { enabled: boolean; order: number };
 
@@ -175,17 +187,18 @@ export const IMPACT_SECTION_KEY = "impact";
 
 /** Helper: derive an ordered array of enabled section keys.
  *  Handles the current { enabled, order } format, the legacy boolean-map,
- *  and the original plain-array format. The `impact` pseudo-section is always
- *  excluded — it is rendered under the hero, not in the section flow.
+ *  and the original plain-array format. Keys without a matching section are
+ *  skipped, which includes the `impact` pseudo-section: it is rendered under
+ *  the hero, not in the section flow.
  */
 export function getEnabledSections(
 	order: SectionOrder | LegacySectionOrder,
 ): SectionKey[] {
-	const notImpact = (key: SectionKey) => (key as string) !== IMPACT_SECTION_KEY;
+	const isSection = (key: SectionKey) => SECTION_KEYS.includes(key);
 
 	// Legacy: plain array of section keys
 	if (Array.isArray(order)) {
-		return order.filter(notImpact);
+		return order.filter(isSection);
 	}
 
 	const entries = Object.entries(order) as [SectionKey, SectionEntry | boolean][];
@@ -198,7 +211,7 @@ export function getEnabledSections(
 		return (entries as [SectionKey, boolean][])
 			.filter(([, enabled]) => enabled)
 			.map(([key]) => key)
-			.filter(notImpact);
+			.filter(isSection);
 	}
 
 	// Current format: { intro: { enabled: true, order: 1 }, ... }
@@ -206,7 +219,18 @@ export function getEnabledSections(
 		.filter(([, entry]) => entry.enabled)
 		.sort(([, a], [, b]) => a.order - b.order)
 		.map(([key]) => key)
-		.filter(notImpact);
+		.filter(isSection);
+}
+
+/**
+ * Enabled sections that have something to show, in display order. Used for the
+ * page, the navigation and the terminal so they always agree.
+ */
+export function getVisibleSections(data: PortfolioData): SectionKey[] {
+	return getEnabledSections(data.layout.section_order).filter((key) => {
+		if (key === "intro" || key === "contact") return true;
+		return Object.keys(data[key]).length > 0;
+	});
 }
 
 /**

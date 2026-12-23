@@ -1,243 +1,218 @@
 "use client";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { motion } from "framer-motion";
 import { TypeAnimation } from "react-type-animation";
-import { MapPin, Mail, Linkedin, Eye, ExternalLink } from "lucide-react";
+import { FileText, Linkedin, Mail, MapPin } from "lucide-react";
 import Image from "next/image";
 import { usePortfolioData } from "@/contexts/PortfolioDataContext";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { buildDefaultHeroMeta } from "@/lib/data";
 import Modal from "@/components/Modal";
 import ContactForm from "@/components/ContactForm";
+import ContactLinks from "@/components/ContactLinks";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
   visible: (i: number) => ({
     opacity: 1,
     y: 0,
-    transition: { delay: i * 0.12, duration: 0.55, ease: "easeOut" },
+    transition: { delay: i * 0.08, duration: 0.5, ease: "easeOut" },
   }),
 };
+
+/** Shared entrance animation; `step` staggers the hero top to bottom. */
+const enter = (step: number) => ({
+  custom: step,
+  variants: fadeUp,
+  initial: "hidden",
+  animate: "visible",
+});
+
+/**
+ * Types through the roles one by one. All of them are also laid out invisibly in
+ * the same grid cell, so the line is as tall as the longest and never jumps.
+ */
+function RotatingRoles({ roles }: { roles: string[] }) {
+  const reduceMotion = usePrefersReducedMotion();
+
+  return (
+    <>
+      <span className="sr-only">{roles.join(", ")}</span>
+      <span aria-hidden className="grid">
+        {roles.map((role) => (
+          <span key={role} className="invisible col-start-1 row-start-1">
+            {role}
+          </span>
+        ))}
+        <span className="col-start-1 row-start-1">
+          {roles.length > 1 && !reduceMotion ? (
+            <TypeAnimation
+              sequence={roles.flatMap((role) => [role, 2000])}
+              wrapper="span"
+              speed={50}
+              repeat={Infinity}
+              preRenderFirstString
+            />
+          ) : (
+            roles[0]
+          )}
+        </span>
+      </span>
+    </>
+  );
+}
+
+function ProfileLink({
+  href,
+  label,
+  icon,
+}: {
+  href: string;
+  label: string;
+  icon: React.ReactNode;
+}) {
+  return (
+    <li>
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-medium text-muted transition-colors hover:border-accent/50 hover:text-accent"
+      >
+        {icon}
+        {label}
+      </a>
+    </li>
+  );
+}
 
 export default function Intro() {
   const { personal } = usePortfolioData();
   const codingProfiles = Object.values(personal.coding_profiles);
   const heroMeta = personal.heroMeta?.length
     ? personal.heroMeta
-    : buildDefaultHeroMeta(personal.location);
+    : buildDefaultHeroMeta(personal.location).filter((cell) => cell.value);
+  const locationInMeta = heroMeta.some((cell) => cell.value === personal.location);
   const [contactOpen, setContactOpen] = useState(false);
+  const closeContact = useCallback(() => setContactOpen(false), []);
 
   return (
     <section
       id="intro"
-      className="min-h-screen flex flex-col justify-center px-6 md:px-16 lg:px-32 pt-28 pb-16"
+      className="flex min-h-[88svh] flex-col justify-center px-gutter pb-10 pt-24 sm:pt-28"
     >
-      <motion.div
-        custom={0}
-        variants={fadeUp}
-        initial="hidden"
-        animate="visible"
-        className="mb-5"
-      >
-        <span className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-slate-300/60 dark:border-slate-700/60 bg-white/50 dark:bg-slate-800/40 backdrop-blur-sm font-mono text-sm tracking-wide text-slate-600 dark:text-slate-400">
-          <span className="intro-pulse-dot w-2 h-2 rounded-full bg-blue-500 dark:bg-indigo-400 shadow-[0_0_0_0_rgba(99,102,241,0.5)] [animation:intro-pulse-ring_2.4s_ease-out_infinite]" />
+      <motion.div {...enter(0)} className="mb-5">
+        <span className="inline-flex items-center gap-2.5 rounded-full border border-line bg-surface px-4 py-1.5 font-mono text-sm text-muted">
+          <span className="intro-pulse-dot h-2 w-2 rounded-full bg-accent [animation:intro-pulse-ring_2.4s_ease-out_infinite]" />
           Hi, my name is
         </span>
       </motion.div>
 
       <motion.h1
-        custom={1}
-        variants={fadeUp}
-        initial="hidden"
-        animate="visible"
-        className="text-6xl md:text-8xl font-bold text-slate-900 dark:text-slate-100 leading-tight"
+        {...enter(1)}
+        className="flex gap-3 text-5xl font-semibold leading-[1.05] text-foreground sm:gap-5 sm:text-7xl lg:text-8xl"
       >
-        <span className="font-mono font-normal text-blue-600 dark:text-indigo-400 mr-2 align-baseline">&gt;</span>
+        <span aria-hidden className="font-mono font-normal text-accent">
+          &gt;
+        </span>
         {personal.name}
       </motion.h1>
 
-      <motion.h2
-        custom={2}
-        variants={fadeUp}
-        initial="hidden"
-        animate="visible"
-        className="text-3xl sm:text-4xl md:text-6xl font-bold text-slate-600 dark:text-slate-400 mt-3 min-h-[2.5rem] sm:min-h-[3rem] md:min-h-[4rem]"
-      >
-        <TypeAnimation
-          sequence={personal.alternateRoles.flatMap((role) => [role, 2000])}
-          wrapper="span"
-          speed={50}
-          repeat={Infinity}
-          cursor={true}
-          style={{ display: "inline-block" }}
-        />
-      </motion.h2>
+      {personal.alternateRoles.length > 0 && (
+        <motion.p
+          {...enter(2)}
+          className="mt-3 font-heading text-2xl font-medium leading-tight text-accent sm:text-4xl lg:text-5xl"
+        >
+          <RotatingRoles roles={personal.alternateRoles} />
+        </motion.p>
+      )}
 
       <motion.p
-        custom={3}
-        variants={fadeUp}
-        initial="hidden"
-        animate="visible"
-        className="mt-5 max-w-xl text-slate-600 dark:text-slate-400 text-lg md:text-xl leading-relaxed"
+        {...enter(3)}
+        className="mt-5 max-w-2xl text-pretty text-lg leading-relaxed text-muted"
       >
         {personal.bio}
       </motion.p>
 
+      <motion.div {...enter(4)} className="mt-7 flex flex-wrap gap-3">
+        <button
+          type="button"
+          onClick={() => setContactOpen(true)}
+          className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-accent-fill px-6 font-medium text-white transition-opacity hover:opacity-90"
+        >
+          <Mail size={18} aria-hidden /> Contact me
+        </button>
+        {personal.resume && (
+          <a
+            href={personal.resume}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-12 items-center gap-2 rounded-lg border border-line bg-surface px-6 font-medium text-foreground transition-colors hover:border-accent/50 hover:text-accent"
+          >
+            <FileText size={18} aria-hidden /> Resume
+          </a>
+        )}
+      </motion.div>
+
+      {(personal.linkedin || codingProfiles.length > 0) && (
+        <motion.ul {...enter(5)} aria-label="Profiles" className="mt-5 flex flex-wrap gap-2">
+          {personal.linkedin && (
+            <ProfileLink
+              href={personal.linkedin}
+              label="LinkedIn"
+              icon={<Linkedin size={16} aria-hidden />}
+            />
+          )}
+          {codingProfiles.map((profile) => (
+            <ProfileLink
+              key={profile.url}
+              href={profile.url}
+              label={profile.title}
+              icon={
+                profile.image && (
+                  <Image src={profile.image} alt="" width={16} height={16} className="dark:invert" />
+                )
+              }
+            />
+          ))}
+        </motion.ul>
+      )}
+
+      {personal.location && !locationInMeta && (
+        <motion.p {...enter(6)} className="mt-5 flex items-center gap-2 text-muted">
+          <MapPin size={16} aria-hidden /> {personal.location}
+        </motion.p>
+      )}
+
       {/* Hero meta bar — Role / Experience / Based in / Stack.
           Editable in Admin → Intro; falls back to starter cells. */}
-      {heroMeta?.length > 0 && (
-        <motion.div
-          custom={4}
-          variants={fadeUp}
-          initial="hidden"
-          animate="visible"
-          className="mt-10 grid grid-cols-2 md:grid-cols-4 gap-px border-y border-slate-200/70 dark:border-slate-700/50 bg-slate-200/70 dark:bg-slate-700/50 max-w-3xl"
+      {heroMeta.length > 0 && (
+        <motion.dl
+          {...enter(7)}
+          className="mt-10 flex flex-wrap gap-px overflow-hidden border-y border-line bg-line"
         >
           {heroMeta.map((cell, i) => (
             <div
               key={`${cell.label}-${i}`}
-              className="bg-[var(--background)] py-5 md:py-6 px-4 md:px-5 first:pl-0"
+              className="min-w-[45%] flex-1 bg-background py-5 pr-4 max-md:even:pl-4 md:min-w-[10rem] md:px-5 md:first:pl-0"
             >
-              <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500 mb-2.5">
+              <dt className="font-mono text-xs uppercase tracking-wider text-subtle">
                 {cell.label}
-              </div>
-              <div className="font-heading text-xl md:text-2xl font-medium text-slate-900 dark:text-slate-100 leading-tight">
+              </dt>
+              <dd className="mt-2 font-heading text-lg font-medium leading-snug text-foreground">
                 {cell.value}
-                {cell.detail && (
-                  <span className="block font-sans text-[13px] font-normal text-slate-500 dark:text-slate-400 mt-1 leading-snug">
-                    {cell.detail}
-                  </span>
-                )}
-              </div>
+              </dd>
+              {cell.detail && (
+                <dd className="mt-1 text-sm leading-snug text-muted">{cell.detail}</dd>
+              )}
             </div>
           ))}
-        </motion.div>
+        </motion.dl>
       )}
 
-      <motion.div
-        custom={5}
-        variants={fadeUp}
-        initial="hidden"
-        animate="visible"
-        className="flex flex-wrap gap-4 mt-8"
-      >
-        <a
-          href="#contact"
-          onClick={(e) => {
-            e.preventDefault();
-            setContactOpen(true);
-          }}
-          className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-500 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white rounded-lg font-medium transition-all shadow-lg shadow-blue-500/20 dark:shadow-indigo-500/20 hover:shadow-xl hover:shadow-blue-500/30 dark:hover:shadow-indigo-500/30 hover:-translate-y-0.5 cursor-pointer"
-        >
-          <Mail size={16} /> Contact Me
-        </a>
-        <a
-          href={personal.resume}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-2 px-5 py-2.5 border border-slate-300/60 dark:border-slate-600/60 hover:border-blue-500/60 dark:hover:border-indigo-400/60 text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-indigo-400 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm rounded-lg font-medium transition-all hover:-translate-y-0.5"
-        >
-          <Eye size={16} /> Resume
-        </a>
-        <a
-          href={personal.linkedin}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-2 px-5 py-2.5 border border-slate-300/60 dark:border-slate-600/60 hover:border-blue-500/60 dark:hover:border-indigo-400/60 text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-indigo-400 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm rounded-lg font-medium transition-all hover:-translate-y-0.5"
-        >
-          <Linkedin size={16} /> LinkedIn
-        </a>
-      </motion.div>
-
-      <motion.div
-        custom={6}
-        variants={fadeUp}
-        initial="hidden"
-        animate="visible"
-        className="flex items-center gap-2 mt-5 text-slate-500 dark:text-slate-500 text-base"
-      >
-        <MapPin size={16} />
-        <span>{personal.location}</span>
-      </motion.div>
-
-      {/* Coding Profiles Section */}
-      <motion.div
-        custom={7}
-        variants={fadeUp}
-        initial="hidden"
-        animate="visible"
-        className="mt-12 max-w-2xl"
-      >
-        <div className="flex items-center gap-3 mb-5">
-          <div className="h-px flex-1 max-w-[3rem] bg-gradient-to-r from-transparent via-blue-500/40 dark:via-indigo-400/40 to-blue-500/40 dark:to-indigo-400/40" />
-          <span className="text-xs font-semibold uppercase tracking-[0.25em] text-slate-400 dark:text-slate-500">
-            Coding Profiles
-          </span>
-          <div className="h-px flex-1 bg-gradient-to-r from-blue-500/40 dark:from-indigo-400/40 via-blue-500/40 dark:via-indigo-400/40 to-transparent" />
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {codingProfiles.map((profile, idx) => (
-            <motion.a
-              key={profile.title}
-              href={profile.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.7 + idx * 0.08, duration: 0.4, ease: "easeOut" }}
-              whileHover={{ y: -4, scale: 1.03 }}
-              whileTap={{ scale: 0.97 }}
-              className="group relative"
-            >
-              {/* Animated gradient border */}
-              <div className="absolute -inset-[1px] rounded-xl bg-gradient-to-br from-blue-500/20 via-purple-500/20 to-cyan-500/20 dark:from-indigo-500/30 dark:via-purple-500/30 dark:to-cyan-500/30 opacity-0 group-hover:opacity-100 transition-opacity duration-500 blur-[1px]" />
-              
-              {/* Glow effect on hover */}
-              <div className="absolute -inset-2 rounded-2xl bg-gradient-to-br from-blue-500/10 via-purple-500/10 to-cyan-500/10 dark:from-indigo-500/15 dark:via-purple-500/15 dark:to-cyan-500/15 opacity-0 group-hover:opacity-100 transition-opacity duration-500 blur-xl" />
-
-              {/* Card content */}
-              <div className="relative flex flex-col items-center gap-3 px-4 py-5 rounded-xl border border-slate-200/60 dark:border-slate-700/60 bg-white/60 dark:bg-slate-800/40 backdrop-blur-md transition-all duration-300 group-hover:border-blue-400/40 dark:group-hover:border-indigo-400/40 group-hover:bg-white/80 dark:group-hover:bg-slate-800/60 group-hover:shadow-lg group-hover:shadow-blue-500/5 dark:group-hover:shadow-indigo-500/10">
-                {/* Profile icon */}
-                <div className="relative w-10 h-10 flex items-center justify-center rounded-lg bg-slate-100/80 dark:bg-slate-700/50 group-hover:bg-blue-50 dark:group-hover:bg-indigo-900/30 transition-colors duration-300">
-                  <Image
-                    src={profile.image}
-                    alt={profile.title}
-                    width={24}
-                    height={24}
-                    className="dark:invert dark:brightness-200 opacity-70 group-hover:opacity-100 transition-opacity duration-300"
-                  />
-                </div>
-
-                {/* Title + arrow */}
-                <div className="flex items-center gap-1.5">
-                  <span className="text-sm font-medium text-slate-600 dark:text-slate-300 group-hover:text-blue-600 dark:group-hover:text-indigo-300 transition-colors duration-300">
-                    {profile.title}
-                  </span>
-                  <ExternalLink
-                    size={11}
-                    className="text-slate-400 dark:text-slate-500 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300"
-                  />
-                </div>
-
-                {/* Subtle bottom accent line */}
-                <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 group-hover:w-2/3 h-[2px] rounded-full bg-gradient-to-r from-blue-500 via-purple-500 to-cyan-500 dark:from-indigo-400 dark:via-purple-400 dark:to-cyan-400 transition-all duration-500 ease-out" />
-              </div>
-            </motion.a>
-          ))}
-        </div>
-      </motion.div>
-
-      {/* Contact Modal */}
-      <Modal
-        open={contactOpen}
-        onClose={() => setContactOpen(false)}
-        title="Send me a message"
-      >
-        <p className="text-slate-600 dark:text-slate-400 text-sm mb-5">
-          Fill out the form below and I&apos;ll get back to you as soon as
-          possible.
-        </p>
+      <Modal open={contactOpen} onClose={closeContact} title="Send me a message">
         <ContactForm idPrefix="intro" />
+        <ContactLinks className="mt-6 border-t border-line pt-4 text-sm" />
       </Modal>
     </section>
   );

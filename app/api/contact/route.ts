@@ -2,8 +2,6 @@ import { Resend } from "resend";
 import { NextResponse } from "next/server";
 import { getPortfolioData } from "@/lib/getPortfolioData";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-
 function escapeHtml(str: string): string {
   return str
     .replace(/&/g, "&amp;")
@@ -13,49 +11,54 @@ function escapeHtml(str: string): string {
     .replace(/'/g, "&#x27;");
 }
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function badRequest(error: string) {
+  return NextResponse.json({ error }, { status: 400 });
+}
+
+function sendFailed(status: number) {
+  return NextResponse.json(
+    { error: "Your message couldn't be sent just now." },
+    { status },
+  );
+}
+
 export async function POST(request: Request) {
+  const body = await request.json().catch(() => null);
+  const [name, email, message] = [body?.name, body?.email, body?.message].map(
+    (value) => (typeof value === "string" ? value.trim() : ""),
+  );
+
+  if (!name || !email || !message) return badRequest("All fields are required");
+  if (name.length > 100) return badRequest("Name is too long");
+  if (email.length > 254) return badRequest("Email is too long");
+  if (message.length > 5000) {
+    return badRequest("Message is too long (max 5000 characters)");
+  }
+  if (!EMAIL_PATTERN.test(email)) return badRequest("Invalid email address");
+
+  // Created per request: the constructor throws without a key, and at module
+  // level that would fail the whole build rather than just this form.
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    console.error("Contact form: RESEND_API_KEY is not set");
+    return sendFailed(503);
+  }
+
   try {
-    const { name, email, message } = await request.json();
-    const portfolioData = await getPortfolioData();
-
-    // Validate inputs
-    if (!name || !email || !message) {
-      return NextResponse.json(
-        { error: "All fields are required" },
-        { status: 400 }
-      );
-    }
-
-    // Length limits
-    if (typeof name !== "string" || name.length > 100) {
-      return NextResponse.json({ error: "Name is too long" }, { status: 400 });
-    }
-    if (typeof email !== "string" || email.length > 254) {
-      return NextResponse.json({ error: "Email is too long" }, { status: 400 });
-    }
-    if (typeof message !== "string" || message.length > 5000) {
-      return NextResponse.json({ error: "Message is too long (max 5000 characters)" }, { status: 400 });
-    }
-
-    // Basic email validation
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      return NextResponse.json(
-        { error: "Invalid email address" },
-        { status: 400 }
-      );
-    }
+    const { personal } = await getPortfolioData();
 
     const safeName = escapeHtml(name);
     const safeEmail = escapeHtml(email);
     const safeMessage = escapeHtml(message).replace(/\n/g, "<br>");
 
-    // Send email using Resend
-    await resend.emails.send({
+    // Resend reports failures in the result instead of throwing.
+    const { error } = await new Resend(apiKey).emails.send({
       from: "Portfolio Contact <onboarding@resend.dev>",
-      to: [portfolioData.personal.email],
+      to: [personal.email],
       replyTo: email,
-      subject: `Portfolio Contact from ${safeName}`,
+      subject: `Portfolio Contact from ${name.replace(/\s+/g, " ")}`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <h2 style="color: #4f46e5;">New Contact Form Submission</h2>
@@ -74,15 +77,14 @@ export async function POST(request: Request) {
       `,
     });
 
-    return NextResponse.json(
-      { success: true },
-      { status: 200 }
-    );
+    if (error) {
+      console.error("Contact form: Resend rejected the message:", error);
+      return sendFailed(502);
+    }
+
+    return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("Error sending email:", error);
-    return NextResponse.json(
-      { error: "Failed to send message. Please try again later." },
-      { status: 500 }
-    );
+    console.error("Contact form: failed to send:", error);
+    return sendFailed(500);
   }
 }

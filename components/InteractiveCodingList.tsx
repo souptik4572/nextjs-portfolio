@@ -11,10 +11,10 @@ const palette = {
     selectedBg: "#1e293b",
   },
   light: {
-    green: "#16a34a",
-    blue: "#2563eb",
+    green: "#166534",
+    blue: "#1d4ed8",
     text: "#334155",
-    muted: "#64748b",
+    muted: "#475569",
     selectedBg: "#e2e8f0",
   },
 } as const;
@@ -132,16 +132,18 @@ export default function InteractiveCodingList({
             <span style={{ width: "16px", textAlign: "center" }}>
               {selected ? "❯" : " "}
             </span>
-            <img
-              src={profile.image}
-              alt={profile.title}
-              style={{
-                width: "18px",
-                height: "18px",
-                objectFit: "contain",
-                filter: theme === "dark" ? "brightness(0) invert(1)" : "none",
-              }}
-            />
+            {profile.image && (
+              <img
+                src={profile.image}
+                alt=""
+                style={{
+                  width: "18px",
+                  height: "18px",
+                  objectFit: "contain",
+                  filter: theme === "dark" ? "brightness(0) invert(1)" : "none",
+                }}
+              />
+            )}
             <span>{profile.title}</span>
             <span style={{ color: c.muted, fontSize: "12px", marginLeft: "4px" }}>
               {profile.url}

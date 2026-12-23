@@ -3,32 +3,55 @@
 @tailwind utilities;
 
 :root {
-  /* Light mode colors */
-  --background: #ffffff;
-  --foreground: #1e293b;
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --card-bg: #f8fafc;
-  --card-border: #e2e8f0;
-  --muted: #64748b;
-  --muted-light: #94a3b8;
+  color-scheme: light;
 
-  /* Font families */
-  --font-heading: "Archivo", system-ui, -apple-system, sans-serif;
-  --font-body: "Clash Display", system-ui, -apple-system, sans-serif;
-  --font-fira-code: "Courier New", Courier, monospace;
+  --background: #ffffff;
+  --foreground: #0f172a;
+
+  /* Public-site palette. Stored as RGB channels so Tailwind can apply opacity
+     (text-accent, bg-accent/10, …) — see tailwind.config.ts. */
+  --accent: 31 87 214; /* links, icons, highlights */
+  --accent-fill: 37 99 235; /* solid buttons behind white text */
+  --muted: 71 85 105; /* body copy */
+  --subtle: 90 104 126; /* labels, dates, captions */
+  --line: 226 232 240; /* borders and dividers */
+  --surface: 255 255 255; /* cards */
+  --panel: 248 250 252; /* alternating section background */
+
+  /* Clash Display is a display face, so it sets headings; Archivo sets text. */
+  --font-heading: "Clash Display", system-ui, -apple-system, sans-serif;
+  --font-body: "Archivo", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Space between page content and the screen edge. */
+  --gutter: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --gutter: 2rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --gutter: 4rem;
+  }
 }
 
 .dark {
-  /* Dark mode colors */
+  color-scheme: dark;
+
   --background: #0f1117;
-  --foreground: #e2e8f0;
-  --accent: #6366f1;
-  --accent-hover: #4f46e5;
-  --card-bg: #1e293b;
-  --card-border: #334155;
-  --muted: #94a3b8;
-  --muted-light: #cbd5e1;
+  --foreground: #f1f5f9;
+
+  --accent: 129 140 248;
+  --accent-fill: 79 70 229;
+  --muted: 169 181 198;
+  --subtle: 138 151 172;
+  --line: 42 50 67;
+  --surface: 23 28 40;
+  --panel: 19 22 32;
 }
 
 * {
@@ -39,6 +62,8 @@
 
 html {
   scroll-behavior: smooth;
+  /* Keeps section headings clear of the floating navbar after an anchor jump. */
+  scroll-padding-top: 1.5rem;
   /* Smooth theme transition */
   transition: background-color 0.3s ease, color 0.3s ease;
 }
@@ -54,6 +79,10 @@ body {
 /* Apply heading font globally */
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-heading);
+}
+/* Clash Display has narrow word spaces */
+h1, h2, h3, h4, h5, h6, .font-heading {
+  word-spacing: 0.08em;
 }
 
 /* ── Ambient atmosphere — faint indigo grid + top glow (editorial dark) ──
@@ -101,11 +130,12 @@ body::after {
   100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
 }
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
   .intro-pulse-dot { animation: none !important; }
 }
 
 ::selection {
-  background: var(--accent);
+  background: rgb(var(--accent-fill));
   color: #fff;
 }
 
@@ -138,17 +168,7 @@ body::after {
   background-clip: padding-box;
 }
 
-/* macOS-style frosted glass utility classes */
-.macos-glass {
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-}
-
-.dark .macos-glass {
-  background: rgba(30, 41, 59, 0.7);
-}
-
+/* macOS-style window shadow */
 .macos-shadow {
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08), 0 0 0 0.5px rgba(0, 0, 0, 0.05);
 }
@@ -200,18 +220,10 @@ body::after {
   display: none;  /* Chrome, Safari and Opera */
 }
 
-/* ── Alternating section overlays ─────────────────────────────── */
-.section-base {
-  background: transparent;
-}
-
+/* ── Alternating section background ───────────────────────────── */
 .section-alt {
-  background: rgba(241, 245, 249, 0.45); /* slate-100 @ 45% */
-  border-radius: 1.25rem; /* 20px — subtle rounded corners */
-}
-
-.dark .section-alt {
-  background: rgba(15, 23, 42, 0.35); /* slate-900 @ 35% */
+  background: rgb(var(--panel));
+  border-radius: 1.25rem;
 }
 
 /* ── iOS / touch device optimisations ──────────────────────────── */
@@ -256,14 +268,37 @@ body::after {
 
 /*
  * Notable Offers marquee.
- * The track holds the offer list duplicated twice; translating by -50%
- * lands the second copy exactly where the first started, so the loop is seamless.
+ * The track holds the offer list twice; translating by -50% lands the second copy
+ * exactly where the first started, so the loop is seamless.
  */
-@keyframes notable-offers-marquee-left {
-  from { transform: translate3d(0, 0, 0); }
-  to   { transform: translate3d(-50%, 0, 0); }
+@keyframes marquee {
+  to { transform: translate3d(-50%, 0, 0); }
 }
-@keyframes notable-offers-marquee-right {
-  from { transform: translate3d(-50%, 0, 0); }
-  to   { transform: translate3d(0, 0, 0); }
+.marquee {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+}
+.marquee-track {
+  animation: marquee var(--marquee-duration) linear infinite;
+}
+.marquee:hover .marquee-track,
+.marquee:focus-within .marquee-track {
+  animation-play-state: paused;
+}
+/* Touch screens can't hover to pause, and some visitors prefer no motion:
+   show a single copy they can swipe through instead. */
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  .marquee {
+    overflow-x: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .marquee-track {
+    animation: none;
+    padding-inline: var(--gutter);
+  }
+  .marquee-copy {
+    display: none;
+  }
 }

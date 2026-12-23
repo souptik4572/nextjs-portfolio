@@ -13,7 +13,7 @@ import Contact from "@/components/sections/Contact";
 import NotableOffers from "@/components/sections/NotableOffers";
 import ScrollToTop from "@/components/ScrollToTop";
 import ScrollSpy from "@/components/ScrollSpy";
-import { type SectionKey, getEnabledSections, isImpactEnabled } from "@/lib/data";
+import { type SectionKey, getVisibleSections, isImpactEnabled } from "@/lib/data";
 
 export interface SectionProps {
   sectionIndex?: number;
@@ -32,19 +32,21 @@ const SECTION_COMPONENTS: Record<SectionKey, React.ComponentType<SectionProps>> 
 
 export default async function Home() {
   const data = await getPortfolioData();
-  const enabledSections = getEnabledSections(data.layout.section_order);
+  const sections = getVisibleSections(data);
   const impactEnabled = isImpactEnabled(data.layout.section_order);
 
   return (
     <>
       <Navbar />
-      <main className="max-w-6xl mx-auto">
-        {enabledSections.map((section, index) => {
+      {/* The hero has its own space for the floating navbar; other sections don't. */}
+      <main className={`mx-auto max-w-6xl ${sections[0] === "intro" ? "" : "pt-10"}`}>
+        {sections.map((section, index) => {
           const Section = SECTION_COMPONENTS[section];
-          const isAlt = index % 2 === 1;
+          // The hero and its impact strip always sit on the plain page background.
+          const isAlt = index % 2 === 1 && section !== "intro";
           return (
             <Fragment key={section}>
-              <div className={isAlt ? "section-alt" : "section-base"}>
+              <div className={isAlt ? "section-alt" : undefined}>
                 <Section sectionIndex={index + 1} />
               </div>
               {/* Selected-impact counters sit directly under the hero.
@@ -56,7 +58,7 @@ export default async function Home() {
       </main>
       <Footer />
       <ScrollToTop />
-      <ScrollSpy sectionIds={enabledSections} />
+      <ScrollSpy sectionIds={sections} />
     </>
   );
 }

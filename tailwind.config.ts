@@ -12,11 +12,23 @@ const config: Config = {
       fontFamily: {
         sans: ["var(--font-body)", "system-ui", "sans-serif"],
         heading: ["var(--font-heading)", "system-ui", "sans-serif"],
-        mono: ["var(--font-fira-code)", "monospace"],
+        mono: ["var(--font-mono)", "monospace"],
       },
       colors: {
         background: "var(--background)",
         foreground: "var(--foreground)",
+        accent: {
+          DEFAULT: "rgb(var(--accent) / <alpha-value>)",
+          fill: "rgb(var(--accent-fill) / <alpha-value>)",
+        },
+        muted: "rgb(var(--muted) / <alpha-value>)",
+        subtle: "rgb(var(--subtle) / <alpha-value>)",
+        line: "rgb(var(--line) / <alpha-value>)",
+        surface: "rgb(var(--surface) / <alpha-value>)",
+        panel: "rgb(var(--panel) / <alpha-value>)",
+      },
+      spacing: {
+        gutter: "var(--gutter)",
       },
     },
   },

@@ -1,55 +1,45 @@
 "use client";
-import { usePortfolioData } from "@/contexts/PortfolioDataContext";
-import { Mail, Github, Linkedin, FileText, Lock } from "lucide-react";
 import Link from "next/link";
+import { Lock } from "lucide-react";
+import { usePortfolioData } from "@/contexts/PortfolioDataContext";
 
 export default function Footer() {
-  const portfolioData = usePortfolioData();
-  const { personal } = portfolioData;
-
-  const socialLinks = [
-    { label: "Email", href: personal.email && `mailto:${personal.email}`, icon: Mail },
-    { label: "GitHub", href: personal.coding_profiles.github?.url, icon: Github },
-    { label: "LinkedIn", href: personal.linkedin, icon: Linkedin },
-    { label: "Resume", href: personal.resume, icon: FileText },
-  ].filter((link) => link.href);
+  const { personal } = usePortfolioData();
+  const profiles = [
+    ...Object.values(personal.coding_profiles),
+    { title: "LinkedIn", url: personal.linkedin },
+  ].filter(({ url }) => url);
 
   return (
-    <footer className="mt-10 border-t border-line px-gutter py-10">
-      <div className="max-w-6xl mx-auto flex flex-col items-center gap-5">
-        {/* Social icons */}
-        <div className="flex items-center gap-4">
-          {socialLinks.map(({ label, href, icon: Icon }) => (
-            <a
-              key={label}
-              href={href}
-              {...(label === "Email" ? {} : { target: "_blank", rel: "noopener noreferrer" })}
-              aria-label={label}
-              title={label}
-              className="grid h-11 w-11 place-items-center rounded-full border border-line bg-surface text-muted transition-colors hover:border-accent/50 hover:text-accent"
-            >
-              <Icon size={18} aria-hidden />
-            </a>
-          ))}
-        </div>
-
-        {/* Built with */}
-        <p className="text-center font-mono text-sm text-subtle">
-          Built with Next.js · Tailwind · Framer Motion
-        </p>
-
-        {/* Copyright */}
-        <p className="flex items-center gap-1.5 text-sm text-subtle">
-          © {new Date().getFullYear()} {personal.name}
+    <footer className="border-t border-line">
+      <div className="wrap flex flex-wrap justify-between gap-x-8 gap-y-1 pb-7 pt-5 text-[15px]">
+        <p className="flex items-center gap-1.5 py-2.5 text-muted">
+          {[personal.name, personal.location].filter(Boolean).join(" · ")}
           <Link
             href="/admin/login"
             aria-label="Admin"
-            className="opacity-0 transition-opacity duration-300 hover:opacity-50"
             tabIndex={-1}
+            className="opacity-0 transition-opacity duration-300 hover:opacity-50"
           >
-            <Lock size={10} strokeWidth={2} />
+            <Lock size={10} />
           </Link>
         </p>
+        <nav aria-label="Profiles" className="flex flex-wrap gap-x-6">
+          {profiles.map(({ title, url }) => (
+            <a
+              key={title}
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="py-2.5"
+            >
+              {title}
+            </a>
+          ))}
+          <Link href="/dev" className="py-2.5">
+            Developer Terminal
+          </Link>
+        </nav>
       </div>
     </footer>
   );

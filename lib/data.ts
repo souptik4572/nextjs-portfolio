@@ -1,4 +1,4 @@
-import type { HeroMetaCell } from "@/types/portfolio";
+import type { ExperienceStory, HeroMetaCell, ProjectShowcase } from "@/types/portfolio";
 
 /** All possible section keys that can appear in section_order */
 export type SectionKey =
@@ -40,6 +40,7 @@ export interface ExperienceEntry {
 	period: string;
 	location: string;
 	highlights: string[];
+	story: ExperienceStory;
 }
 
 export interface ProjectEntry {
@@ -49,6 +50,7 @@ export interface ProjectEntry {
 	github?: string;
 	live?: string;
 	order?: number;
+	showcase: ProjectShowcase;
 }
 
 export interface OfferEntry {
@@ -91,15 +93,14 @@ export interface ImpactStat {
 }
 
 /**
- * Fallback "selected impact" counters rendered under the hero when no `impact`
- * data exists in Firebase yet. These mirror the design mockup's placeholder
- * metrics — verify/replace them via the Admin → Impact editor before relying on them.
+ * Counters rendered under the hero when no `impact` data exists in Firebase yet.
+ * Each one restates a result from the experience section.
  */
 export const DEFAULT_IMPACT_STATS: ImpactStat[] = [
-	{ value: "1000", suffix: "ms+", label: "p99 latency shaved off core services", order: 1 },
-	{ value: "70", suffix: "%", label: "Faster processing on critical paths", order: 2 },
-	{ value: "10K", suffix: "+", label: "Users served in production", order: 3 },
-	{ value: "10", suffix: "+", label: "Microservices shipped & owned", order: 4 },
+	{ value: "70", suffix: "%", label: "less time to approve access", order: 1 },
+	{ value: "1000", suffix: "ms+", label: "cut from report generation", order: 2 },
+	{ value: "40", suffix: "%", label: "faster on slow APIs, at best", order: 3 },
+	{ value: "10", suffix: "K+", label: "active marketplace users", order: 4 },
 ];
 
 /** Full portfolio data shape matching the Firebase Realtime Database structure */
@@ -135,7 +136,11 @@ export interface PortfolioData {
 		coding_profiles: Record<string, { title: string; url: string; image: string }>;
 		location: string;
 		resume: string;
-		heroMeta?: HeroMetaCell[];
+		heroMeta: HeroMetaCell[];
+		tagline: string;
+		availability: string;
+		about: string;
+		contactHeading: string;
 	};
 	skills: Record<string, SkillGroup>;
 	experience: Record<string, ExperienceEntry>;
@@ -143,12 +148,12 @@ export interface PortfolioData {
 	achievements: Record<string, AchievementEntry>;
 	notable_offers: Record<string, OfferEntry>;
 	education: Record<string, EducationEntry>;
-	/** Selected-impact counters shown under the hero. Optional — absent on portfolios created before this feature. */
-	impact?: Record<string, ImpactStat>;
+	/** Counters shown under the hero, in display order. */
+	impact: ImpactStat[];
 }
 
 /**
- * Default hero-meta cells used when a portfolio has no `heroMeta` saved in
+ * Default key facts used when a portfolio has no `heroMeta` saved in
  * Firebase yet. The "Based in" cell's value is always resolved from the
  * configurable `personal.location` (Firestore) — it is never hardcoded here.
  */
@@ -231,6 +236,39 @@ export function getVisibleSections(data: PortfolioData): SectionKey[] {
 		if (key === "intro" || key === "contact") return true;
 		return Object.keys(data[key]).length > 0;
 	});
+}
+
+/**
+ * Visible sections as the home page lays them out: education and achievements share
+ * one section, which sits where Education is. Achievements get their own only while
+ * Education is hidden.
+ */
+export function getPageSections(data: PortfolioData): SectionKey[] {
+	const visible = getVisibleSections(data);
+	return visible.includes("education")
+		? visible.filter((key) => key !== "achievements")
+		: visible;
+}
+
+/** Section names where space is short, such as the navigation. */
+export const SECTION_LABELS: Record<SectionKey, string> = {
+	intro: "Home",
+	experience: "Experience",
+	projects: "Projects",
+	skills: "Skills",
+	notable_offers: "Offers",
+	achievements: "Awards",
+	education: "Education",
+	contact: "Contact",
+};
+
+/** A section's full name. Education also holds the awards when there are any to show. */
+export function getSectionTitle(data: PortfolioData, key: SectionKey): string {
+	if (key === "notable_offers") return "Notable offers";
+	if (key === "education" && getVisibleSections(data).includes("achievements")) {
+		return "Education and awards";
+	}
+	return SECTION_LABELS[key];
 }
 
 /**

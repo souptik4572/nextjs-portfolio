@@ -8,7 +8,10 @@ import type {
 	ProjectEntry,
 	SkillGroup,
 } from "@/lib/data";
-import { SECTION_KEYS } from "@/lib/data";
+import { DEFAULT_IMPACT_STATS, SECTION_KEYS, buildDefaultHeroMeta } from "@/lib/data";
+import { parsePeriod } from "@/lib/periods";
+import { STARTER_PERSONAL, starterShowcase, starterStory } from "@/lib/starterContent";
+import type { ExperienceStory, ProjectPreview, ProjectShowcase } from "@/types/portfolio";
 
 type RawCollection<T> = Record<string, Partial<T> | null> | null;
 
@@ -37,7 +40,7 @@ const SKILL_GROUP_ORDER = [
 	"others",
 ];
 
-const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const PROJECT_PREVIEWS: readonly ProjectPreview[] = ["code", "voice", "video", "questions"];
 
 const byKey = (a: string, b: string) => a.localeCompare(b, "en", { numeric: true });
 
@@ -64,23 +67,61 @@ function byDisplayOrder<T extends { order?: number }>([keyA, a]: [string, T], [k
 	return orderA === orderB ? byKey(keyA, keyB) : orderA - orderB;
 }
 
-/** Every date in a period such as "July 2022 - Present", as sortable month numbers. */
-function periodMonths(period: string): number[] {
-	const dates = period.matchAll(
-		/(?:\b([a-z]{3})[a-z]*\.?[\s-]+)?\b((?:19|20)\d{2})\b|\b(?:present|current|now|ongoing)\b/gi,
-	);
-	return Array.from(dates, ([, month = "", year]) =>
-		year
-			? Number(year) * 12 + Math.max(MONTHS.indexOf(month.toLowerCase()), 0)
-			: Number.MAX_SAFE_INTEGER,
-	);
+/** Rows of a stored list with their gaps filled, leaving out those without `required`. */
+function rowsOf<T extends object>(value: unknown, blank: T, required: keyof T): T[] {
+	return Object.values(value ?? {})
+		.filter((row): row is Partial<T> => typeof row === "object" && row !== null)
+		.map((row) => ({ ...blank, ...row }))
+		.filter((row) => String(row[required]).trim() !== "");
 }
 
 /** Ongoing roles first, then by end date and start date. Unreadable periods go last. */
 function byMostRecent([keyA, a]: [string, ExperienceEntry], [keyB, b]: [string, ExperienceEntry]) {
-	const [startA = 0, endA = startA] = periodMonths(a.period);
-	const [startB = 0, endB = startB] = periodMonths(b.period);
+	const [startA = 0, endA = startA] = parsePeriod(a.period).map((date) => date.months);
+	const [startB = 0, endB = startB] = parsePeriod(b.period).map((date) => date.months);
 	return endB - endA || startB - startA || byKey(keyA, keyB);
+}
+
+/** A missing story was never written, so the starter text applies; a saved one is used as it is. */
+export function normalizeStory(
+	story: Partial<ExperienceStory> | null | undefined,
+	company: string,
+): ExperienceStory {
+	const { summary = "", detail = "", comparisons, outcomes } = story ?? starterStory(company);
+	return {
+		summary,
+		detail,
+		comparisons: rowsOf(comparisons, { label: "", percent: 0, note: "" }, "label")
+			.map((row) => ({ ...row, percent: Math.min(100, Number(row.percent) || 0) }))
+			.filter((row) => row.percent > 0),
+		outcomes: rowsOf(outcomes, { title: "", text: "", detail: "" }, "title"),
+	};
+}
+
+/** Same rule as `normalizeStory`: starter text only while nothing has been saved. */
+export function normalizeShowcase(
+	showcase: Partial<ProjectShowcase> | null | undefined,
+	github: string | undefined,
+): ProjectShowcase {
+	const saved = showcase ?? starterShowcase(github);
+	const point = { title: "", text: "" };
+	return {
+		summary: saved.summary ?? "",
+		preview: PROJECT_PREVIEWS.find((preview) => preview === saved.preview) ?? "code",
+		demo: rowsOf(saved.demo, { question: "", answer: "", source: "" }, "question"),
+		demoStages: textList(saved.demoStages),
+		caseStudy: {
+			lead: saved.caseStudy?.lead ?? "",
+			stepsTitle: saved.caseStudy?.stepsTitle ?? "",
+			steps: rowsOf(
+				saved.caseStudy?.steps,
+				{ name: "", title: "", plain: "", tech: "" },
+				"name",
+			),
+			decisions: rowsOf(saved.caseStudy?.decisions, point, "title"),
+			stack: rowsOf(saved.caseStudy?.stack, point, "title"),
+		},
+	};
 }
 
 function skillGroupRank(key: string): number {
@@ -112,6 +153,14 @@ export function normalizePortfolioData(raw: RawPortfolioData): PortfolioData {
 		...raw.personal,
 	};
 	const roles = textList(personal.alternateRoles);
+	const savedFacts = rowsOf(personal.heroMeta, { label: "", value: "", detail: "" }, "value");
+	const heroMeta =
+		savedFacts.length > 0
+			? savedFacts
+			: buildDefaultHeroMeta(personal.location).filter((cell) => cell.value);
+	// Before it had a field of its own, availability was written beside the location.
+	const besideLocation =
+		personal.location && savedFacts.find((cell) => cell.value === personal.location)?.detail;
 	const impact = entriesOf<ImpactStat>(raw.impact, { value: "", suffix: "", label: "" })
 		// Hand-edited values can be stored as numbers.
 		.map(([key, stat]): [string, ImpactStat] => [key, { ...stat, value: String(stat.value) }])
@@ -140,9 +189,11 @@ export function normalizePortfolioData(raw: RawPortfolioData): PortfolioData {
 			...raw.terminal,
 		},
 		personal: {
+			...STARTER_PERSONAL,
+			...(besideLocation && { availability: besideLocation }),
 			...personal,
 			alternateRoles: roles.length > 0 ? roles : textList([personal.role]),
-			heroMeta: Object.values(personal.heroMeta ?? {}).filter((cell) => cell?.value),
+			heroMeta,
 			coding_profiles: Object.fromEntries(
 				entriesOf(personal.coding_profiles, { title: "", url: "", image: "" }).filter(
 					([, profile]) => profile.url,
@@ -156,7 +207,7 @@ export function normalizePortfolioData(raw: RawPortfolioData): PortfolioData {
 				.sort(([keyA], [keyB]) => skillGroupRank(keyA) - skillGroupRank(keyB) || byKey(keyA, keyB)),
 		),
 		experience: Object.fromEntries(
-			entriesOf<ExperienceEntry>(raw.experience, {
+			entriesOf<Omit<ExperienceEntry, "story"> & { story?: ExperienceStory }>(raw.experience, {
 				company: "",
 				companyLogo: "",
 				companyWebsite: "",
@@ -167,16 +218,28 @@ export function normalizePortfolioData(raw: RawPortfolioData): PortfolioData {
 			})
 				.map(([key, job]): [string, ExperienceEntry] => [
 					key,
-					{ ...job, highlights: textList(job.highlights) },
+					{
+						...job,
+						highlights: textList(job.highlights),
+						story: normalizeStory(job.story, job.company),
+					},
 				])
 				.filter(([, job]) => job.role)
 				.sort(byMostRecent),
 		),
 		projects: Object.fromEntries(
-			entriesOf<ProjectEntry>(raw.projects, { title: "", description: "", tech: [] })
+			entriesOf<Omit<ProjectEntry, "showcase"> & { showcase?: ProjectShowcase }>(raw.projects, {
+				title: "",
+				description: "",
+				tech: [],
+			})
 				.map(([key, project]): [string, ProjectEntry] => [
 					key,
-					{ ...project, tech: textList(project.tech) },
+					{
+						...project,
+						tech: textList(project.tech),
+						showcase: normalizeShowcase(project.showcase, project.github),
+					},
 				])
 				.filter(([, project]) => project.title)
 				.sort(byDisplayOrder),
@@ -205,6 +268,6 @@ export function normalizePortfolioData(raw: RawPortfolioData): PortfolioData {
 				gpa: "",
 			}).filter(([, entry]) => entry.degree || entry.institution),
 		),
-		impact: impact.length > 0 ? Object.fromEntries(impact) : undefined,
+		impact: impact.length > 0 ? impact.map(([, stat]) => stat) : DEFAULT_IMPACT_STATS,
 	};
 }

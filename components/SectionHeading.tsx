@@ -1,34 +1,30 @@
-import Reveal from "@/components/Reveal";
-
 interface SectionHeadingProps {
-  /** 1-based section number; rendered as a zero-padded mono prefix (e.g. "02."). */
+  /** 1-based section number, drawn as "02." in front of the title. */
   index?: number;
   title: string;
-  /** Muted descriptor shown in the right-hand column. */
+  /** Muted line on the right; below the title on phones. */
   blurb?: string;
+  /** A control on the right, for sections that have one. */
+  children?: React.ReactNode;
 }
 
-/**
- * Editorial section header — mono number + large title on the left, a muted
- * blurb pushed to the right (below the title on smaller screens), all over a
- * full-width divider.
- */
-export default function SectionHeading({ index, title, blurb }: SectionHeadingProps) {
+export default function SectionHeading({ index, title, blurb, children }: SectionHeadingProps) {
   return (
-    <Reveal className="mb-8 flex flex-wrap items-baseline gap-x-4 gap-y-2 border-b border-line pb-5 sm:mb-10">
+    <div className="section-head reveal max-desk:mb-7">
       {index !== undefined && (
-        <span aria-hidden className="font-mono text-sm text-accent sm:text-base">
+        <span aria-hidden className="font-mono text-base font-medium text-accent">
           {String(index).padStart(2, "0")}.
         </span>
       )}
-      <h2 className="text-3xl font-semibold text-foreground md:text-4xl lg:text-5xl">
+      <h2 className="display text-[clamp(32px,4.4vw,48px)] max-desk:max-w-[calc(100%-56px)]">
         {title}
       </h2>
       {blurb && (
-        <p className="basis-full text-pretty leading-relaxed text-muted lg:ml-auto lg:max-w-sm lg:basis-auto">
+        <p className="basis-full text-[15px] leading-normal text-muted desk:ml-auto desk:max-w-[380px] desk:basis-auto">
           {blurb}
         </p>
       )}
-    </Reveal>
+      {children}
+    </div>
   );
 }

@@ -1,43 +1,27 @@
-/** Pulsing placeholder shaped like the home page, shown while its data loads. */
+/** Placeholder shaped like the home page, shown while its data loads. */
 export default function PortfolioSkeleton() {
   const bar = "rounded-md bg-line";
 
   return (
-    <div role="status" className="mx-auto max-w-6xl animate-pulse px-gutter pb-16 pt-28">
+    <div role="status" className="site">
+      <div aria-hidden className="site-backdrop" />
       <span className="sr-only">Loading portfolio…</span>
-
-      {/* Hero */}
-      <div className="flex min-h-[70svh] flex-col justify-center gap-5">
-        <div className={`${bar} h-8 w-40 rounded-full`} />
-        <div className={`${bar} h-14 w-4/5 max-w-xl sm:h-20`} />
-        <div className={`${bar} h-9 w-3/5 max-w-md`} />
-        <div className="max-w-2xl space-y-2.5 pt-1">
-          <div className={`${bar} h-4 w-full`} />
-          <div className={`${bar} h-4 w-11/12`} />
-          <div className={`${bar} h-4 w-3/4`} />
-        </div>
-        <div className="flex gap-3 pt-2">
-          <div className={`${bar} h-12 w-36`} />
-          <div className={`${bar} h-12 w-32`} />
+      <div className="wrap animate-pulse pt-[clamp(120px,12vw,170px)]">
+        <div className={`${bar} h-[clamp(50px,9.2vw,112px)] w-4/5`} />
+        <div className="mt-[clamp(28px,4vw,48px)] grid gap-10 desk:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] desk:gap-14">
+          <div>
+            <div className={`${bar} h-10 w-3/5`} />
+            <div className={`${bar} mt-6 h-4`} />
+            <div className={`${bar} mt-3 h-4 w-11/12`} />
+            <div className={`${bar} mt-3 h-4 w-3/4`} />
+            <div className="mt-9 flex gap-3">
+              <div className={`${bar} h-[52px] w-36`} />
+              <div className={`${bar} h-[52px] w-36`} />
+            </div>
+          </div>
+          <div className="window h-[452px]" />
         </div>
       </div>
-
-      {/* First sections */}
-      {[1, 2].map((section) => (
-        <div key={section} className="py-16">
-          <div className={`${bar} mb-10 h-10 w-56`} />
-          <div className="space-y-6">
-            {[1, 2].map((card) => (
-              <div key={card} className="space-y-3 rounded-xl border border-line p-6">
-                <div className={`${bar} h-6 w-48`} />
-                <div className={`${bar} h-4 w-64 max-w-full`} />
-                <div className={`${bar} h-4 w-full`} />
-                <div className={`${bar} h-4 w-11/12`} />
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
     </div>
   );
 }

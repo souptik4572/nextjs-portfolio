@@ -1,50 +1,106 @@
 "use client";
-import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { usePortfolioData } from "@/contexts/PortfolioDataContext";
-import { ProjectCard } from "@/components/ProjectCard";
-import Reveal from "@/components/Reveal";
+import ProjectCard from "@/components/ProjectCard";
+import ProjectDemo from "@/components/ProjectDemo";
+import ProjectPreview from "@/components/ProjectPreview";
 import SectionHeading from "@/components/SectionHeading";
+import WindowBar from "@/components/WindowBar";
+import { usePortfolioData } from "@/contexts/PortfolioDataContext";
 import type { SectionProps } from "@/app/page";
+import { getSectionTitle, type ProjectEntry } from "@/lib/data";
+import {
+  caseStudyPath,
+  FEATURED_COUNT,
+  KEY_TECH_COUNT,
+  shortTitle,
+  slugify,
+} from "@/lib/projects";
 
-const FEATURED_COUNT = 4;
-
-export default function Projects({ sectionIndex }: SectionProps) {
-  const projects = Object.entries(usePortfolioData().projects);
+/** The first project, at full width, with a demo to try when it has one. */
+function LeadProject({ project }: { project: ProjectEntry }) {
+  const { title, description, tech, github, live, showcase } = project;
+  const name = shortTitle(title);
+  const caseStudy = caseStudyPath(project);
+  const secondary = caseStudy ? "btn-outline" : "btn-fill";
+  const buttonSize = "px-[18px] py-2.5 text-base";
 
   return (
-    <section id="projects" className="px-gutter py-16">
+    <article className="window tilt reveal">
+      <WindowBar title={slugify(name)} />
+      <div className="grid items-center gap-7 p-[clamp(20px,4vw,44px)] desk:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] desk:gap-12">
+        <div>
+          <h3 className="display text-[clamp(30px,3.6vw,42px)]">{name}</h3>
+          <p className="mt-3.5 text-pretty text-lg">{showcase.summary || description}</p>
+          <p className="mt-3.5 font-mono text-sm leading-relaxed text-muted">
+            {tech.slice(0, KEY_TECH_COUNT).join(", ")}
+          </p>
+          <div className="mt-[26px] flex flex-wrap gap-3">
+            {caseStudy && (
+              <Link href={caseStudy} className={`btn btn-fill ${buttonSize}`}>
+                Read the case study
+              </Link>
+            )}
+            {live && (
+              <a
+                href={live}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`btn ${secondary} ${buttonSize}`}
+              >
+                Try it live
+              </a>
+            )}
+            {github && (
+              <a
+                href={github}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`btn btn-outline ${buttonSize}`}
+              >
+                View code
+              </a>
+            )}
+          </div>
+        </div>
+        {showcase.demo.length > 0 ? (
+          <ProjectDemo demo={showcase.demo} demoStages={showcase.demoStages} />
+        ) : (
+          <div className="overflow-hidden rounded-xl border border-b-0 border-line">
+            <ProjectPreview kind={showcase.preview} />
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}
+
+export default function Projects({ section, index }: SectionProps) {
+  const data = usePortfolioData();
+  const projects = Object.entries(data.projects);
+  const [[, lead], ...others] = projects.slice(0, FEATURED_COUNT);
+  const allPublic = projects.every(([, project]) => project.github);
+
+  return (
+    <section id={section} className="wrap pb-section">
       <SectionHeading
-        index={sectionIndex}
-        title="Projects"
-        blurb="A selection of work I'm proud of."
+        index={index}
+        title={getSectionTitle(data, section)}
+        blurb={`Things I built on my own time.${allPublic ? " All the code is public." : ""}`}
       />
-
-      {/* Two columns; with an odd number of projects the first one leads at full width. */}
-      <ul className="grid gap-5 md:grid-cols-2 lg:gap-6 md:[&>:first-child:nth-last-child(odd)]:col-span-2">
-        {projects.slice(0, FEATURED_COUNT).map(([id, project], i) => (
-          <li key={id}>
-            <Reveal delay={(i % 2) * 0.08} className="h-full">
-              <ProjectCard project={project} />
-            </Reveal>
-          </li>
-        ))}
-      </ul>
-
+      <LeadProject project={lead} />
+      {others.length > 0 && (
+        <ul className="swipe stagger mt-6 desk:grid desk:grid-cols-[repeat(auto-fit,minmax(240px,1fr))] desk:gap-6">
+          {others.map(([id, project]) => (
+            <ProjectCard key={id} project={project} brief />
+          ))}
+        </ul>
+      )}
       {projects.length > FEATURED_COUNT && (
-        <Reveal className="mt-8 flex justify-end">
-          <Link
-            href="/projects"
-            className="group inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-surface px-5 font-medium text-foreground transition-colors hover:border-accent/50 hover:text-accent"
-          >
-            View all {projects.length} projects
-            <ArrowRight
-              size={16}
-              aria-hidden
-              className="transition-transform duration-200 group-hover:translate-x-1"
-            />
+        <p className="mt-6 desk:mt-8">
+          <Link href="/projects" className="btn btn-outline px-[18px] py-2.5 text-base">
+            See all {projects.length} projects
           </Link>
-        </Reveal>
+        </p>
       )}
     </section>
   );

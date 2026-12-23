@@ -1,15 +1,20 @@
 import type { Metadata, Viewport } from "next";
+import { Archivo } from "next/font/google";
+import { ThemeProvider } from "@/contexts/ThemeContext";
+import { PortfolioDataProvider } from "@/contexts/PortfolioDataContext";
+import { getPortfolioData } from "@/lib/getPortfolioData";
+// Before globals.css, so that Tailwind's utilities can override the component classes.
+import "./site.css";
+import "./globals.css";
+
+/** Loaded with its width axis, which the headings use. */
+const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo" });
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
 };
-import { ThemeProvider } from "@/contexts/ThemeContext";
-import { PortfolioDataProvider } from "@/contexts/PortfolioDataContext";
-import { MotionProvider } from "@/components/Reveal";
-import { getPortfolioData } from "@/lib/getPortfolioData";
-import "./globals.css";
 
 /** Initials on the accent colour, so the tab icon follows the admin-configured name. */
 function initialsIcon(initials: string) {
@@ -21,7 +26,10 @@ function initialsIcon(initials: string) {
 
 export async function generateMetadata(): Promise<Metadata> {
   const { meta, personal } = await getPortfolioData();
+  // Link previews need absolute addresses. Netlify provides the site's own.
+  const address = process.env.URL || `https://${personal.domain}`;
   return {
+    metadataBase: URL.canParse(address) ? new URL(address) : null,
     title: meta.title,
     description: meta.description,
     keywords: meta.keywords,
@@ -43,23 +51,13 @@ export default async function RootLayout({
   const data = await getPortfolioData();
 
   return (
-    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html
+      lang="en"
+      className={archivo.variable}
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
+    >
       <head>
-        {/* FontShare: Clash Display (headings), Archivo (text), JetBrains Mono (labels, code).
-            FontShare silently drops or swaps families for some combinations, so if you
-            change these URLs, open them and check that every family is in the response. */}
-        <link
-          href="https://api.fontshare.com/v2/css?f[]=archivo@100,200,300,400,500,600,700,800,900&f[]=clash-display@200,300,400,500,600,700&display=swap"
-          rel="stylesheet"
-        />
-        <link
-          href="https://api.fontshare.com/v2/css?f[]=jet-brains-mono@400,500&display=swap"
-          rel="stylesheet"
-        />
-        {/* Sections fade in with JavaScript; without it they would stay invisible. */}
-        <noscript>
-          <style>{`[style*="opacity:0"] { opacity: 1 !important; transform: none !important; }`}</style>
-        </noscript>
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -77,9 +75,7 @@ export default async function RootLayout({
       </head>
       <body className="antialiased">
         <ThemeProvider defaultMode={data.theme.defaultMode}>
-          <PortfolioDataProvider data={data}>
-            <MotionProvider>{children}</MotionProvider>
-          </PortfolioDataProvider>
+          <PortfolioDataProvider data={data}>{children}</PortfolioDataProvider>
         </ThemeProvider>
       </body>
     </html>

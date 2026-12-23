@@ -1,22 +1,13 @@
 "use client";
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { CheckCircle2, AlertCircle, ArrowRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { usePortfolioData } from "@/contexts/PortfolioDataContext";
-
-interface ContactFormProps {
-  /** Optional id-prefix to avoid duplicate ids when the form appears in multiple places */
-  idPrefix?: string;
-}
 
 const EMPTY = { name: "", email: "", message: "" };
 type FormValues = typeof EMPTY;
 type FieldName = keyof FormValues;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const LABEL_CLASS = "mb-2 block font-medium text-foreground";
-const FIELD_CLASS =
-  "w-full rounded-lg border bg-surface px-4 py-3 text-foreground placeholder:text-subtle transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25";
+const LABEL_CLASS = "mb-1.5 block text-[15px] font-semibold text-head";
 
 function validate(values: FormValues): FormValues {
   const errors = { ...EMPTY };
@@ -35,21 +26,24 @@ function validate(values: FormValues): FormValues {
 function FieldError({ id, message }: { id: string; message: string }) {
   if (!message) return null;
   return (
-    <p id={id} className="mt-2 flex items-center gap-1.5 text-sm text-red-700 dark:text-red-300">
-      <AlertCircle size={14} aria-hidden className="shrink-0" />
+    <p id={id} className="cli-bad mt-1.5 text-[15px]">
       {message}
     </p>
   );
 }
 
-export default function ContactForm({ idPrefix = "" }: ContactFormProps) {
+export default function ContactForm() {
   const { personal } = usePortfolioData();
   const [values, setValues] = useState(EMPTY);
   const [errors, setErrors] = useState(EMPTY);
-  const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  const confirmation = useRef<HTMLDivElement>(null);
 
-  const fieldId = (name: FieldName) => (idPrefix ? `${idPrefix}-${name}` : name);
+  // The form is gone by then, and the keyboard focus with it.
+  useEffect(() => {
+    if (status === "sent") confirmation.current?.focus();
+  }, [status]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const name = e.target.name as FieldName;
@@ -65,7 +59,7 @@ export default function ContactForm({ idPrefix = "" }: ContactFormProps) {
     setErrors(found);
     const firstInvalid = (Object.keys(found) as FieldName[]).find((name) => found[name]);
     if (firstInvalid) {
-      document.getElementById(fieldId(firstInvalid))?.focus();
+      document.getElementById(firstInvalid)?.focus();
       return;
     }
 
@@ -80,8 +74,7 @@ export default function ContactForm({ idPrefix = "" }: ContactFormProps) {
         const { error } = await response.json().catch(() => ({ error: "" }));
         throw new Error(error);
       }
-      setStatus("success");
-      setValues(EMPTY);
+      setStatus("sent");
     } catch (error) {
       const message = error instanceof TypeError ? "" : (error as Error).message;
       setErrorMessage(message || "Your message couldn't be sent. Please check your connection.");
@@ -89,18 +82,27 @@ export default function ContactForm({ idPrefix = "" }: ContactFormProps) {
     }
   };
 
+  if (status === "sent") {
+    return (
+      <div ref={confirmation} tabIndex={-1} role="status" data-tour="contact" className="pop py-[30px]">
+        <p className="text-[22px] font-semibold text-head">Message sent.</p>
+        <p className="mt-2">I will reply to the email address you gave.</p>
+      </div>
+    );
+  }
+
   /** Everything the three fields have in common. */
   const fieldProps = (name: FieldName) => ({
-    id: fieldId(name),
+    id: name,
     name,
     value: values[name],
     onChange: handleChange,
     required: true,
-    // Read-only while sending, so nothing typed meanwhile is lost when the form clears.
+    // Read-only while sending, so what was typed is what gets sent.
     readOnly: status === "sending",
     "aria-invalid": Boolean(errors[name]),
-    "aria-describedby": errors[name] ? `${fieldId(name)}-error` : undefined,
-    className: `${FIELD_CLASS} ${errors[name] ? "border-red-500" : "border-line"}`,
+    "aria-describedby": errors[name] ? `${name}-error` : undefined,
+    className: "field",
   });
 
   // Offered when sending fails, so a message that was already written isn't lost.
@@ -109,106 +111,45 @@ export default function ContactForm({ idPrefix = "" }: ContactFormProps) {
   )}&body=${encodeURIComponent(`${values.message}\n\n— ${values.name} (${values.email})`)}`;
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-5">
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-[18px]">
       <div>
-        <label htmlFor={fieldId("name")} className={LABEL_CLASS}>
+        <label htmlFor="name" className={LABEL_CLASS}>
           Your name
         </label>
-        <input
-          {...fieldProps("name")}
-          type="text"
-          autoComplete="name"
-          placeholder="Jane Recruiter"
-          maxLength={100}
-        />
-        <FieldError id={`${fieldId("name")}-error`} message={errors.name} />
+        <input {...fieldProps("name")} type="text" autoComplete="name" maxLength={100} />
+        <FieldError id="name-error" message={errors.name} />
       </div>
-
       <div>
-        <label htmlFor={fieldId("email")} className={LABEL_CLASS}>
-          Email
+        <label htmlFor="email" className={LABEL_CLASS}>
+          Your email
         </label>
-        <input
-          {...fieldProps("email")}
-          type="email"
-          autoComplete="email"
-          placeholder="jane@company.com"
-          maxLength={254}
-        />
-        <FieldError id={`${fieldId("email")}-error`} message={errors.email} />
+        <input {...fieldProps("email")} type="email" autoComplete="email" maxLength={254} />
+        <FieldError id="email-error" message={errors.email} />
       </div>
-
       <div>
-        <label htmlFor={fieldId("message")} className={LABEL_CLASS}>
+        <label htmlFor="message" className={LABEL_CLASS}>
           Message
         </label>
-        <textarea
-          {...fieldProps("message")}
-          rows={5}
-          placeholder="We're hiring a senior backend engineer and your profile caught my eye…"
-          maxLength={5000}
-        />
-        <FieldError id={`${fieldId("message")}-error`} message={errors.message} />
+        <textarea {...fieldProps("message")} rows={4} maxLength={5000} />
+        <FieldError id="message-error" message={errors.message} />
       </div>
-
       <button
         type="submit"
+        data-tour="contact"
         // Not `disabled`, which would drop keyboard focus out of the form while sending.
         aria-disabled={status === "sending"}
-        className="group inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-accent-fill px-6 font-medium text-white transition-opacity hover:opacity-90 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+        className="btn btn-fill self-start aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
       >
-        {status === "sending" ? (
-          <>
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-            Sending…
-          </>
-        ) : (
-          <>
-            Send message
-            <ArrowRight
-              size={16}
-              aria-hidden
-              className="transition-transform group-hover:translate-x-0.5"
-            />
-          </>
-        )}
+        {status === "sending" ? "Sending…" : "Send message"}
       </button>
-
-      {/* Always present, so screen readers announce the result when it appears. */}
-      <div aria-live="polite">
-        <AnimatePresence mode="wait">
-          {status === "success" && (
-            <motion.p
-              key="success"
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="flex items-start gap-2 rounded-lg border border-emerald-600/30 bg-emerald-500/10 p-4 text-emerald-800 dark:text-emerald-200"
-            >
-              <CheckCircle2 size={20} aria-hidden className="mt-0.5 shrink-0" />
-              Thanks — your message is on its way. I&apos;ll get back to you soon.
-            </motion.p>
-          )}
-          {status === "error" && (
-            <motion.div
-              key="error"
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="flex items-start gap-2 rounded-lg border border-red-600/30 bg-red-500/10 p-4 text-red-800 dark:text-red-200"
-            >
-              <AlertCircle size={20} aria-hidden className="mt-0.5 shrink-0" />
-              <div>
-                <p>{errorMessage}</p>
-                {personal.email && (
-                  <a href={mailto} className="mt-1 inline-block font-medium underline">
-                    Send it from your email app instead
-                  </a>
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+      {/* Always present, so screen readers announce the error when it appears. */}
+      <div aria-live="polite" className="empty:hidden">
+        {status === "error" && (
+          <div className="pop rounded-lg border border-[var(--term-bad)] px-4 py-3">
+            <p className="cli-bad">{errorMessage}</p>
+            {personal.email && <a href={mailto}>Send it from your email app instead</a>}
+          </div>
+        )}
       </div>
     </form>
   );

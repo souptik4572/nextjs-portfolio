@@ -1,43 +1,59 @@
 "use client";
-import { useCallback, useState } from "react";
-import { motion } from "framer-motion";
-import { TypeAnimation } from "react-type-animation";
-import { FileText, Linkedin, Mail, MapPin } from "lucide-react";
-import Image from "next/image";
+import { useEffect, useState } from "react";
+import CommandLine from "@/components/terminal/CommandLine";
+import { GuidePointer } from "@/components/Tour";
 import { usePortfolioData } from "@/contexts/PortfolioDataContext";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
-import { buildDefaultHeroMeta } from "@/lib/data";
-import Modal from "@/components/Modal";
-import ContactForm from "@/components/ContactForm";
-import ContactLinks from "@/components/ContactLinks";
+import { getPageSections } from "@/lib/data";
+import { getTourSeconds, getTourStops } from "@/lib/tour";
+import { startTour, useTour } from "@/store/tourStore";
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 24 },
-  visible: (i: number) => ({
-    opacity: 1,
-    y: 0,
-    transition: { delay: i * 0.08, duration: 0.5, ease: "easeOut" },
-  }),
-};
+const TYPE_MS = 55;
+const DELETE_MS = 28;
+const READ_MS = 1800;
 
-/** Shared entrance animation; `step` staggers the hero top to bottom. */
-const enter = (step: number) => ({
-  custom: step,
-  variants: fadeUp,
-  initial: "hidden",
-  animate: "visible",
-});
+/** Ends a phrase with a full stop, unless it already has an ending. */
+const sentence = (text: string) => text.trim().replace(/[^.!?…]$/, "$&.");
 
-/**
- * Types through the roles one by one. All of them are also laid out invisibly in
- * the same grid cell, so the line is as tall as the longest and never jumps.
- */
-function RotatingRoles({ roles }: { roles: string[] }) {
+/** Types through the roles once and settles on the first, which is also what is there at first. */
+function TypedRoles({ roles }: { roles: string[] }) {
   const reduceMotion = usePrefersReducedMotion();
+  const [text, setText] = useState(roles[0]);
+
+  useEffect(() => {
+    if (reduceMotion || roles.length < 2) return;
+    const queue = [...roles.slice(1), roles[0]];
+    let word = roles[0];
+    let length = word.length;
+    let deleting = true;
+    let timer: ReturnType<typeof setTimeout>;
+
+    const step = () => {
+      length += deleting ? -1 : 1;
+      setText(word.slice(0, length));
+      if (deleting && length === 0) {
+        word = queue.shift()!;
+        deleting = false;
+      }
+      if (!deleting && length === word.length) {
+        if (queue.length === 0) return;
+        deleting = true;
+        timer = setTimeout(step, READ_MS);
+        return;
+      }
+      timer = setTimeout(step, deleting ? DELETE_MS : TYPE_MS);
+    };
+    timer = setTimeout(step, READ_MS);
+    return () => {
+      clearTimeout(timer);
+      setText(roles[0]);
+    };
+  }, [roles, reduceMotion]);
 
   return (
     <>
       <span className="sr-only">{roles.join(", ")}</span>
+      {/* All roles share one grid cell, so the line is as tall as the longest and never jumps. */}
       <span aria-hidden className="grid">
         {roles.map((role) => (
           <span key={role} className="invisible col-start-1 row-start-1">
@@ -45,175 +61,95 @@ function RotatingRoles({ roles }: { roles: string[] }) {
           </span>
         ))}
         <span className="col-start-1 row-start-1">
-          {roles.length > 1 && !reduceMotion ? (
-            <TypeAnimation
-              sequence={roles.flatMap((role) => [role, 2000])}
-              wrapper="span"
-              speed={50}
-              repeat={Infinity}
-              preRenderFirstString
-            />
-          ) : (
-            roles[0]
-          )}
+          {text}
+          <span className="caret" />
         </span>
       </span>
     </>
   );
 }
 
-function ProfileLink({
-  href,
-  label,
-  icon,
-}: {
-  href: string;
-  label: string;
-  icon: React.ReactNode;
-}) {
+function TourButton() {
+  const data = usePortfolioData();
+  const touring = useTour((state) => state.stop !== null);
+  const stops = getTourStops(data);
+  if (stops.length === 0) return null;
+
   return (
-    <li>
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-medium text-muted transition-colors hover:border-accent/50 hover:text-accent"
+    <div className="relative mt-[18px] inline-block">
+      <button
+        type="button"
+        onClick={startTour}
+        className="chip !bg-background px-[18px] font-sans text-base"
       >
-        {icon}
-        {label}
-      </a>
-    </li>
+        Take the {getTourSeconds(stops)}-second tour
+      </button>
+      <span aria-hidden data-away={touring} className="guide guide-idle">
+        <GuidePointer size={22} />
+        <b>{data.personal.name.split(" ")[0]}</b>
+      </span>
+    </div>
   );
 }
 
 export default function Intro() {
-  const { personal } = usePortfolioData();
-  const codingProfiles = Object.values(personal.coding_profiles);
-  const heroMeta = personal.heroMeta?.length
-    ? personal.heroMeta
-    : buildDefaultHeroMeta(personal.location).filter((cell) => cell.value);
-  const locationInMeta = heroMeta.some((cell) => cell.value === personal.location);
-  const [contactOpen, setContactOpen] = useState(false);
-  const closeContact = useCallback(() => setContactOpen(false), []);
+  const data = usePortfolioData();
+  const { personal } = data;
+  const hasContactSection = getPageSections(data).includes("contact");
+  const contactHref = hasContactSection ? "#contact" : personal.email && `mailto:${personal.email}`;
 
   return (
     <section
       id="intro"
-      className="flex min-h-[88svh] flex-col justify-center px-gutter pb-10 pt-24 sm:pt-28"
+      data-hint="click to send traffic"
+      className="wrap pb-12 pt-[clamp(48px,7vw,88px)]"
     >
-      <motion.div {...enter(0)} className="mb-5">
-        <span className="inline-flex items-center gap-2.5 rounded-full border border-line bg-surface px-4 py-1.5 font-mono text-sm text-muted">
-          <span className="intro-pulse-dot h-2 w-2 rounded-full bg-accent [animation:intro-pulse-ring_2.4s_ease-out_infinite]" />
-          Hi, my name is
-        </span>
-      </motion.div>
-
-      <motion.h1
-        {...enter(1)}
-        className="flex gap-3 text-5xl font-semibold leading-[1.05] text-foreground sm:gap-5 sm:text-7xl lg:text-8xl"
-      >
-        <span aria-hidden className="font-mono font-normal text-accent">
+      <h1 className="display type-in text-[clamp(50px,9.2vw,112px)] leading-[0.98] tracking-[-0.045em] [font-stretch:118%] [overflow-wrap:anywhere]">
+        <span aria-hidden className="font-mono text-[0.8em] font-normal text-accent">
           &gt;
-        </span>
+        </span>{" "}
         {personal.name}
-      </motion.h1>
+      </h1>
 
-      {personal.alternateRoles.length > 0 && (
-        <motion.p
-          {...enter(2)}
-          className="mt-3 font-heading text-2xl font-medium leading-tight text-accent sm:text-4xl lg:text-5xl"
-        >
-          <RotatingRoles roles={personal.alternateRoles} />
-        </motion.p>
-      )}
-
-      <motion.p
-        {...enter(3)}
-        className="mt-5 max-w-2xl text-pretty text-lg leading-relaxed text-muted"
-      >
-        {personal.bio}
-      </motion.p>
-
-      <motion.div {...enter(4)} className="mt-7 flex flex-wrap gap-3">
-        <button
-          type="button"
-          onClick={() => setContactOpen(true)}
-          className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-accent-fill px-6 font-medium text-white transition-opacity hover:opacity-90"
-        >
-          <Mail size={18} aria-hidden /> Contact me
-        </button>
-        {personal.resume && (
-          <a
-            href={personal.resume}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-12 items-center gap-2 rounded-lg border border-line bg-surface px-6 font-medium text-foreground transition-colors hover:border-accent/50 hover:text-accent"
-          >
-            <FileText size={18} aria-hidden /> Resume
-          </a>
-        )}
-      </motion.div>
-
-      {(personal.linkedin || codingProfiles.length > 0) && (
-        <motion.ul {...enter(5)} aria-label="Profiles" className="mt-5 flex flex-wrap gap-2">
-          {personal.linkedin && (
-            <ProfileLink
-              href={personal.linkedin}
-              label="LinkedIn"
-              icon={<Linkedin size={16} aria-hidden />}
-            />
-          )}
-          {codingProfiles.map((profile) => (
-            <ProfileLink
-              key={profile.url}
-              href={profile.url}
-              label={profile.title}
-              icon={
-                profile.image && (
-                  <Image src={profile.image} alt="" width={16} height={16} className="dark:invert" />
-                )
-              }
-            />
-          ))}
-        </motion.ul>
-      )}
-
-      {personal.location && !locationInMeta && (
-        <motion.p {...enter(6)} className="mt-5 flex items-center gap-2 text-muted">
-          <MapPin size={16} aria-hidden /> {personal.location}
-        </motion.p>
-      )}
-
-      {/* Hero meta bar — Role / Experience / Based in / Stack.
-          Editable in Admin → Intro; falls back to starter cells. */}
-      {heroMeta.length > 0 && (
-        <motion.dl
-          {...enter(7)}
-          className="mt-10 flex flex-wrap gap-px overflow-hidden border-y border-line bg-line"
-        >
-          {heroMeta.map((cell, i) => (
-            <div
-              key={`${cell.label}-${i}`}
-              className="min-w-[45%] flex-1 bg-background py-5 pr-4 max-md:even:pl-4 md:min-w-[10rem] md:px-5 md:first:pl-0"
+      <div className="enter-late mt-[clamp(28px,4vw,48px)] grid items-start gap-10 desk:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] desk:gap-14">
+        <div>
+          {personal.alternateRoles.length > 0 && (
+            <p
+              data-quiet
+              className="text-[clamp(26px,3vw,36px)] font-semibold leading-[1.2] tracking-[-0.02em] text-head"
             >
-              <dt className="font-mono text-xs uppercase tracking-wider text-subtle">
-                {cell.label}
-              </dt>
-              <dd className="mt-2 font-heading text-lg font-medium leading-snug text-foreground">
-                {cell.value}
-              </dd>
-              {cell.detail && (
-                <dd className="mt-1 text-sm leading-snug text-muted">{cell.detail}</dd>
-              )}
-            </div>
-          ))}
-        </motion.dl>
-      )}
+              <TypedRoles roles={personal.alternateRoles} />
+            </p>
+          )}
+          <p data-quiet className="mt-5 text-pretty text-[19px]">
+            {personal.tagline} {personal.bio}
+          </p>
+          <p data-quiet className="mt-3.5 text-muted">
+            {[personal.location, personal.availability].filter(Boolean).map(sentence).join(" ")}
+          </p>
 
-      <Modal open={contactOpen} onClose={closeContact} title="Send me a message">
-        <ContactForm idPrefix="intro" />
-        <ContactLinks className="mt-6 border-t border-line pt-4 text-sm" />
-      </Modal>
+          <div className="mt-8 flex flex-wrap gap-3">
+            {contactHref && (
+              <a href={contactHref} className="btn btn-fill">
+                Contact me
+              </a>
+            )}
+            {personal.resume && (
+              <a
+                href={personal.resume}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-outline"
+              >
+                Read resume
+              </a>
+            )}
+          </div>
+          <TourButton />
+        </div>
+
+        <CommandLine compact />
+      </div>
     </section>
   );
 }

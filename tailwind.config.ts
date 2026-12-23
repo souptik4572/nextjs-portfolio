@@ -10,25 +10,33 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["var(--font-body)", "system-ui", "sans-serif"],
-        heading: ["var(--font-heading)", "system-ui", "sans-serif"],
-        mono: ["var(--font-mono)", "monospace"],
+        sans: "var(--font-body)",
+        heading: "var(--font-body)",
+        mono: "var(--font-mono)",
       },
+      spacing: {
+        // Space below each section of the public pages.
+        section: "clamp(48px, 9vw, 112px)",
+      },
+      screens: {
+        // From this width the public pages use their side-by-side layouts.
+        desk: "861px",
+      },
+      // Tokens from app/site.css, which switch with the theme.
       colors: {
         background: "var(--background)",
         foreground: "var(--foreground)",
-        accent: {
-          DEFAULT: "rgb(var(--accent) / <alpha-value>)",
-          fill: "rgb(var(--accent-fill) / <alpha-value>)",
-        },
-        muted: "rgb(var(--muted) / <alpha-value>)",
-        subtle: "rgb(var(--subtle) / <alpha-value>)",
-        line: "rgb(var(--line) / <alpha-value>)",
-        surface: "rgb(var(--surface) / <alpha-value>)",
-        panel: "rgb(var(--panel) / <alpha-value>)",
-      },
-      spacing: {
-        gutter: "var(--gutter)",
+        head: "var(--head)",
+        body: "var(--body)",
+        muted: "var(--muted)",
+        line: "var(--line)",
+        edge: "var(--edge)",
+        rest: "var(--rest)",
+        panel: "var(--panel)",
+        chrome: "var(--chrome)",
+        accent: "var(--accent)",
+        fill: "var(--fill)",
+        soft: "var(--soft)",
       },
     },
   },

@@ -1,53 +1,51 @@
-import { ExternalLink, Github } from "lucide-react";
+import Link from "next/link";
+import ProjectPreview from "@/components/ProjectPreview";
+import WindowBar from "@/components/WindowBar";
 import type { ProjectEntry } from "@/lib/data";
-import { MacOSCard } from "@/components/MacOSElements";
+import { caseStudyPath, KEY_TECH_COUNT, shortTitle, slugify } from "@/lib/projects";
 
-const LINK_CLASS =
-  "inline-flex min-h-10 items-center gap-2 text-[15px] font-medium text-accent hover:underline";
+/** One item in a list of projects. `brief` cards have a drawing and shorter text. */
+export default function ProjectCard({
+  project,
+  brief = false,
+}: {
+  project: ProjectEntry;
+  brief?: boolean;
+}) {
+  const { title, description, tech, github, live, showcase } = project;
+  const name = shortTitle(title);
+  const caseStudy = caseStudyPath(project);
 
-export function ProjectCard({ project }: { project: ProjectEntry }) {
   return (
-    <MacOSCard className="flex h-full flex-col">
-      <div className="flex flex-1 flex-col p-5 sm:p-7">
-        <h3 className="text-xl font-semibold leading-tight text-foreground sm:text-2xl">
-          {project.title}
-        </h3>
-        <p className="mt-3 max-w-prose text-pretty leading-relaxed text-muted">
-          {project.description}
+    <li className="window tilt reveal flex flex-col">
+      <WindowBar title={slugify(name)} />
+      {brief && <ProjectPreview kind={showcase.preview} />}
+      <div className="flex flex-1 flex-col p-[22px]">
+        <h3 className="text-[21px] font-bold leading-snug text-head">{brief ? name : title}</h3>
+        <p className="mb-4 mt-2 text-pretty text-base">
+          {(brief && showcase.summary) || description}
         </p>
-
-        {/* Pinned to the bottom so rows of cards line up. */}
-        <div className="mt-auto pt-5">
-          {project.tech.length > 0 && (
-            <ul aria-label="Tech stack" className="flex flex-wrap gap-1.5">
-              {project.tech.map((name) => (
-                <li
-                  key={name}
-                  className="rounded-md border border-accent/20 bg-accent/5 px-2.5 py-1 text-sm font-medium text-foreground"
-                >
-                  {name}
-                </li>
-              ))}
-            </ul>
+        <p className="mt-auto font-mono text-[13px] leading-relaxed text-muted">
+          {(brief ? tech.slice(0, KEY_TECH_COUNT) : tech).join(", ")}
+        </p>
+        <p className="mt-2 flex flex-wrap gap-x-5 text-base font-semibold">
+          {caseStudy && (
+            <Link href={caseStudy} className="py-2">
+              {name} case study
+            </Link>
           )}
-          {(project.github || project.live) && (
-            <div className="mt-3 flex flex-wrap gap-x-6">
-              {project.live && (
-                <a href={project.live} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>
-                  <ExternalLink size={16} aria-hidden /> Live demo
-                  <span className="sr-only"> of {project.title}</span>
-                </a>
-              )}
-              {project.github && (
-                <a href={project.github} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>
-                  <Github size={16} aria-hidden /> Source code
-                  <span className="sr-only"> for {project.title}</span>
-                </a>
-              )}
-            </div>
+          {live && (
+            <a href={live} target="_blank" rel="noopener noreferrer" className="py-2">
+              {name} demo
+            </a>
           )}
-        </div>
+          {github && (
+            <a href={github} target="_blank" rel="noopener noreferrer" className="py-2">
+              {name} code
+            </a>
+          )}
+        </p>
       </div>
-    </MacOSCard>
+    </li>
   );
 }

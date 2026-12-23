@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import { subscribeToAuthState, adminSignOut, getAllowedUid } from "@/lib/admin/auth";
 import { useAdminAuthStore } from "@/store/adminAuthStore";
 import { logger } from "@/lib/admin/logger";
@@ -11,11 +11,15 @@ import { AdminShellProvider } from "@/contexts/AdminShellContext";
 import AdminTopBar from "@/components/admin/AdminTopBar";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 
-export default function AdminLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <MotionConfig reducedMotion="user">
+      <AdminFrame>{children}</AdminFrame>
+    </MotionConfig>
+  );
+}
+
+function AdminFrame({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const { isLoading, isAuthorised, setUser, setLoading } = useAdminAuthStore();

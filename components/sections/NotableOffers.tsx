@@ -1,41 +1,43 @@
 "use client";
-import { usePortfolioData } from "@/contexts/PortfolioDataContext";
-import type { OfferEntry } from "@/lib/data";
+import { useState } from "react";
 import CompanyLogo from "@/components/CompanyLogo";
-import Reveal from "@/components/Reveal";
 import SectionHeading from "@/components/SectionHeading";
+import { usePortfolioData } from "@/contexts/PortfolioDataContext";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import type { SectionProps } from "@/app/page";
+import { getSectionTitle, type OfferEntry } from "@/lib/data";
 
 /** Up to this many cards fit on screen together, so there is nothing to scroll. */
 const MAX_STATIC_OFFERS = 3;
+/** Width of a card with the gap beside it. */
+const CARD_PX = 290;
+const SECONDS_PER_CARD = 5.5;
 
-function OfferCard({ offer, isCopy = false }: { offer: OfferEntry; isCopy?: boolean }) {
+function OfferCard({ offer, isCopy }: { offer: OfferEntry; isCopy: boolean }) {
+  const { company, companyLogo, companyUrl, role, period } = offer;
   const className =
-    "flex w-[280px] flex-none flex-col gap-5 rounded-xl border border-line bg-surface p-6 transition-colors duration-300";
+    "block h-full w-[270px] rounded-xl border border-line bg-panel p-[22px] transition-colors duration-200";
   const content = (
     <>
       <span className="flex items-center gap-3">
-        <CompanyLogo src={offer.companyLogo} company={offer.company} size={40} />
-        <span className="truncate font-heading text-lg font-medium text-foreground">
-          {offer.company}
-        </span>
+        <CompanyLogo src={companyLogo} company={company} size={40} />
+        <strong className="truncate text-lg font-semibold text-head">{company}</strong>
       </span>
-      <span>
-        <span className="block truncate text-muted">{offer.role}</span>
-        {offer.period && (
-          <span className="mt-1 block font-mono text-sm text-subtle">{offer.period}</span>
-        )}
+      <span className="mt-[18px] block text-[15px] leading-normal text-body">
+        {role}
+        <br />
+        <span className="text-muted">{period}</span>
       </span>
     </>
   );
 
-  return offer.companyUrl ? (
+  return companyUrl ? (
     <a
-      href={offer.companyUrl}
+      href={companyUrl}
       target="_blank"
       rel="noopener noreferrer"
       tabIndex={isCopy ? -1 : undefined}
-      className={`${className} hover:border-accent/60`}
+      className={`${className} no-underline hover:border-accent`}
     >
       {content}
     </a>
@@ -44,51 +46,65 @@ function OfferCard({ offer, isCopy = false }: { offer: OfferEntry; isCopy?: bool
   );
 }
 
-export default function NotableOffers({ sectionIndex }: SectionProps) {
-  const offers = Object.entries(usePortfolioData().notable_offers);
+function OfferList({ isCopy = false }: { isCopy?: boolean }) {
+  return (
+    <ul aria-hidden={isCopy || undefined} className="flex gap-5 px-2.5 py-1">
+      {Object.entries(usePortfolioData().notable_offers).map(([id, offer]) => (
+        <li key={id}>
+          <OfferCard offer={offer} isCopy={isCopy} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export default function NotableOffers({ section, index }: SectionProps) {
+  const data = usePortfolioData();
+  const reduceMotion = usePrefersReducedMotion();
+  const [paused, setPaused] = useState(false);
+  const count = Object.keys(data.notable_offers).length;
+  const moves = count > MAX_STATIC_OFFERS;
 
   return (
-    <section id="notable_offers" className="overflow-hidden px-gutter py-16">
-      <SectionHeading
-        index={sectionIndex}
-        title="Notable Offers"
-        blurb="Companies that have extended offers across multiple cycles — a snapshot of how the market has valued my work."
-      />
-
-      <Reveal>
-        {offers.length <= MAX_STATIC_OFFERS ? (
-          <ul className="flex flex-wrap gap-5">
-            {offers.map(([id, offer]) => (
-              <li key={id}>
-                <OfferCard offer={offer} />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className="marquee hide-scrollbar -mx-gutter">
-            <div
-              className="marquee-track flex w-max"
-              // Scaled to the card count so the speed stays constant.
-              style={{ "--marquee-duration": `${offers.length * 5}s` } as React.CSSProperties}
+    <section id={section} className="pb-section">
+      <div className="wrap">
+        <SectionHeading index={index} title={getSectionTitle(data, section)}>
+          {moves && !reduceMotion && (
+            <button
+              type="button"
+              onClick={() => setPaused(!paused)}
+              data-on={paused}
+              className="chip desk:ml-auto"
             >
-              {/* The second copy only exists to make the loop seamless. */}
-              {[false, true].map((isCopy) => (
-                <ul
-                  key={String(isCopy)}
-                  aria-hidden={isCopy || undefined}
-                  className={`flex gap-5 pr-5 ${isCopy ? "marquee-copy" : ""}`}
-                >
-                  {offers.map(([id, offer]) => (
-                    <li key={id}>
-                      <OfferCard offer={offer} isCopy={isCopy} />
-                    </li>
-                  ))}
-                </ul>
-              ))}
-            </div>
+              {paused ? "Play" : "Pause"}
+              <span className="sr-only"> the list of offers</span>
+            </button>
+          )}
+        </SectionHeading>
+      </div>
+
+      {moves ? (
+        <div
+          data-paused={paused}
+          className="belt"
+          style={
+            {
+              // One copy has to fill the belt, or a gap would show before the list repeats.
+              "--belt-width": `${count * CARD_PX}px`,
+              "--belt-duration": `${count * SECONDS_PER_CARD}s`,
+            } as React.CSSProperties
+          }
+        >
+          <div className="belt-track">
+            <OfferList />
+            <OfferList isCopy />
           </div>
-        )}
-      </Reveal>
+        </div>
+      ) : (
+        <div className="wrap [&>ul]:flex-wrap [&>ul]:px-0">
+          <OfferList />
+        </div>
+      )}
     </section>
   );
 }

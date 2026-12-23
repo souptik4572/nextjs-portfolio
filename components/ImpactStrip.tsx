@@ -1,13 +1,10 @@
 "use client";
-
 import { useEffect, useRef, useState } from "react";
-import { animate, useInView } from "framer-motion";
-import Reveal from "@/components/Reveal";
 import { usePortfolioData } from "@/contexts/PortfolioDataContext";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
-import { DEFAULT_IMPACT_STATS } from "@/lib/data";
+import { useSeen } from "@/hooks/useSeen";
 
-const COUNT_SECONDS = 1.6;
+const COUNT_MS = 1100;
 
 /**
  * Splits "1,250" or "10K" into the number to count to, a formatter that keeps the
@@ -33,8 +30,8 @@ function parseValue(value: string) {
  * server renders and what assistive tech reads, so it never depends on the animation.
  */
 function Counter({ value }: { value: string }) {
-  const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: "-80px" });
+  const ref = useRef<HTMLSpanElement>(null);
+  const seen = useSeen(ref);
   const reduceMotion = usePrefersReducedMotion();
   const [display, setDisplay] = useState(value);
 
@@ -45,21 +42,23 @@ function Counter({ value }: { value: string }) {
       return;
     }
     setDisplay(parsed.show(0));
-    if (!inView) return;
+    if (!seen) return;
 
-    const count = animate(0, parsed.target, {
-      duration: COUNT_SECONDS,
-      ease: "easeOut",
-      onUpdate: (current) => setDisplay(parsed.show(current)),
-      onComplete: () => setDisplay(value),
-    });
-    return () => count.stop();
-  }, [value, inView, reduceMotion]);
+    const start = performance.now();
+    let frame = 0;
+    const tick = (now: number) => {
+      const progress = Math.min(1, Math.max(0, (now - start) / COUNT_MS));
+      setDisplay(progress === 1 ? value : parsed.show(parsed.target * (1 - (1 - progress) ** 3)));
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value, seen, reduceMotion]);
 
   return (
     <>
       <span className="sr-only">{value}</span>
-      <span ref={ref} aria-hidden className="tabular-nums">
+      <span ref={ref} aria-hidden>
         {display}
       </span>
     </>
@@ -67,44 +66,27 @@ function Counter({ value }: { value: string }) {
 }
 
 export default function ImpactStrip() {
-  const data = usePortfolioData();
-
-  // Use admin-configured stats when present; otherwise the design's starter set.
-  const stats = data.impact ? Object.values(data.impact) : DEFAULT_IMPACT_STATS;
-  // Three fit side by side on tablets; other counts stay in pairs until a full row fits.
-  const cellWidth = stats.length === 3 ? "sm:min-w-[10rem]" : "lg:min-w-[11rem]";
+  const { impact } = usePortfolioData();
+  // Four fit in a row on wide screens; five or six look better as rows of three.
+  const cellWidth =
+    impact.length === 5 || impact.length === 6 ? "desk:min-w-[28%]" : "desk:min-w-[20%]";
 
   return (
-    <section id="impact" aria-label="Selected impact" className="px-gutter pb-16">
-      <Reveal>
-        <p aria-hidden className="mb-4 font-mono text-sm text-subtle">
-          {"// selected impact"}
-        </p>
-
-        {/* Bordered cells — 1px gaps over the container background form the dividers. */}
-        <ul className="flex flex-wrap gap-px overflow-hidden rounded-2xl border border-line bg-line">
-          {stats.map((stat, i) => (
-            <li
-              key={`${stat.label}-${i}`}
-              className={`min-w-[45%] flex-1 bg-surface p-5 sm:p-6 ${cellWidth}`}
-            >
-              <p className="flex items-baseline gap-0.5">
-                <span className="font-heading text-4xl font-semibold leading-none tracking-tight text-foreground sm:text-5xl">
-                  <Counter value={stat.value} />
-                </span>
-                {stat.suffix && (
-                  <span className="font-mono text-lg font-medium leading-none text-accent sm:text-xl">
-                    {stat.suffix}
-                  </span>
-                )}
-              </p>
-              <p className="mt-3 text-pretty text-sm leading-snug text-muted sm:text-base sm:leading-snug">
-                {stat.label}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </Reveal>
+    <section id="impact" aria-label="Results in numbers" className="wrap pb-section">
+      <ul data-tour="results" className="cells overflow-hidden rounded-2xl border border-line">
+        {impact.map(({ value, suffix, label }, i) => (
+          <li
+            key={`${label}-${i}`}
+            className={`min-w-[45%] px-[18px] py-5 desk:px-6 desk:py-[26px] ${cellWidth}`}
+          >
+            <p className="display text-[clamp(32px,4.4vw,54px)] leading-none tabular-nums">
+              <Counter value={value} />
+              <span className="text-[0.55em] text-accent">{suffix}</span>
+            </p>
+            <p className="mt-3 text-pretty text-[15px] leading-[1.45] text-muted">{label}</p>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import TerminalWrapper from "@/components/TerminalWrapper";
 import Navbar from "@/components/Navbar";
+import SiteShell from "@/components/SiteShell";
+import CommandLine from "@/components/terminal/CommandLine";
 import { getPortfolioData } from "@/lib/getPortfolioData";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -13,26 +14,24 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function DevPage() {
   return (
-    <>
+    <SiteShell>
       <Navbar />
-      <main className="mx-auto min-h-screen max-w-5xl px-gutter pb-10 pt-24">
-        <h1 className="text-3xl font-semibold text-foreground md:text-4xl">
-          <span aria-hidden className="mr-2 font-mono text-xl font-normal text-accent">
+      <main className="wrap max-w-[1160px] pb-14 pt-[clamp(28px,4vw,48px)]">
+        <h1 className="display enter text-[clamp(32px,4.6vw,54px)] leading-[1.05] tracking-[-0.035em] [font-stretch:114%]">
+          <span aria-hidden className="font-mono text-[0.7em] font-normal text-accent">
             ~/
-          </span>
+          </span>{" "}
           Developer Terminal
         </h1>
-        <p className="mb-6 mt-2 text-muted">
+        <p data-quiet className="enter mb-7 mt-3.5 max-w-[760px] text-pretty text-lg">
           Explore my portfolio the hacker way. Type{" "}
-          <code className="rounded bg-accent/10 px-1.5 py-0.5 text-sm text-accent">help</code> to
-          see every command, or <code className="rounded bg-accent/10 px-1.5 py-0.5 text-sm text-accent">ls</code>{" "}
-          to list the sections.
+          <strong className="font-mono text-[0.92em] font-semibold text-accent">help</strong> to get
+          started, or click any command.
         </p>
-
-        <div className="macos-shadow overflow-hidden rounded-xl border border-line">
-          <TerminalWrapper />
+        <div className="enter-late">
+          <CommandLine />
         </div>
       </main>
-    </>
+    </SiteShell>
   );
 }

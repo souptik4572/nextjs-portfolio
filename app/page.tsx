@@ -1,22 +1,25 @@
 import { Fragment } from "react";
-import { getPortfolioData } from "@/lib/getPortfolioData";
-import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ImpactStrip from "@/components/ImpactStrip";
-import Intro from "@/components/sections/Intro";
-import Experience from "@/components/sections/Experience";
-import Skills from "@/components/sections/Skills";
-import Projects from "@/components/sections/Projects";
-import Achievements from "@/components/sections/Achievements";
-import Education from "@/components/sections/Education";
-import Contact from "@/components/sections/Contact";
-import NotableOffers from "@/components/sections/NotableOffers";
-import ScrollToTop from "@/components/ScrollToTop";
+import Navbar from "@/components/Navbar";
 import ScrollSpy from "@/components/ScrollSpy";
-import { type SectionKey, getVisibleSections, isImpactEnabled } from "@/lib/data";
+import SiteShell from "@/components/SiteShell";
+import Tour from "@/components/Tour";
+import Contact from "@/components/sections/Contact";
+import Education from "@/components/sections/Education";
+import Experience from "@/components/sections/Experience";
+import Intro from "@/components/sections/Intro";
+import NotableOffers from "@/components/sections/NotableOffers";
+import Projects from "@/components/sections/Projects";
+import Skills from "@/components/sections/Skills";
+import { getPageSections, getSectionTitle, isImpactEnabled, type SectionKey } from "@/lib/data";
+import { getPortfolioData } from "@/lib/getPortfolioData";
 
 export interface SectionProps {
-  sectionIndex?: number;
+  /** Which section this is; also its id, for links such as /#projects. */
+  section: SectionKey;
+  /** 1-based number shown in the heading. */
+  index: number;
 }
 
 const SECTION_COMPONENTS: Record<SectionKey, React.ComponentType<SectionProps>> = {
@@ -24,7 +27,7 @@ const SECTION_COMPONENTS: Record<SectionKey, React.ComponentType<SectionProps>> 
   experience: Experience,
   skills: Skills,
   projects: Projects,
-  achievements: Achievements,
+  achievements: Education,
   notable_offers: NotableOffers,
   education: Education,
   contact: Contact,
@@ -32,33 +35,35 @@ const SECTION_COMPONENTS: Record<SectionKey, React.ComponentType<SectionProps>> 
 
 export default async function Home() {
   const data = await getPortfolioData();
-  const sections = getVisibleSections(data);
-  const impactEnabled = isImpactEnabled(data.layout.section_order);
+  const sections = getPageSections(data);
+  // The hero and the contact form have headings of their own, without a number.
+  const numbered: SectionKey[] = sections.filter((section) => section !== "intro" && section !== "contact");
+  const firstSection = sections.find((section) => section !== "intro");
 
   return (
-    <>
+    <SiteShell>
+      {firstSection && (
+        <a href={`#${firstSection}`} className="skip-link">
+          Skip to {getSectionTitle(data, firstSection).toLowerCase()}
+        </a>
+      )}
       <Navbar />
-      {/* The hero has its own space for the floating navbar; other sections don't. */}
-      <main className={`mx-auto max-w-6xl ${sections[0] === "intro" ? "" : "pt-10"}`}>
-        {sections.map((section, index) => {
+      {/* The hero brings its own space at the top; other sections don't. */}
+      <main className={sections[0] === "intro" ? undefined : "pt-16"}>
+        {sections.map((section) => {
           const Section = SECTION_COMPONENTS[section];
-          // The hero and its impact strip always sit on the plain page background.
-          const isAlt = index % 2 === 1 && section !== "intro";
           return (
             <Fragment key={section}>
-              <div className={isAlt ? "section-alt" : undefined}>
-                <Section sectionIndex={index + 1} />
-              </div>
-              {/* Selected-impact counters sit directly under the hero.
-                  Toggle its visibility from Admin → Layout Manager. */}
-              {section === "intro" && impactEnabled && <ImpactStrip />}
+              <Section section={section} index={numbered.indexOf(section) + 1} />
+              {/* Counters directly under the hero. Admin → Layout Manager can hide them. */}
+              {section === "intro" && isImpactEnabled(data.layout.section_order) && <ImpactStrip />}
             </Fragment>
           );
         })}
       </main>
       <Footer />
-      <ScrollToTop />
+      <Tour />
       <ScrollSpy sectionIds={sections} />
-    </>
+    </SiteShell>
   );
 }

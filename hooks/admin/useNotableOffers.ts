@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import {
-  getSection,
+  getEntries,
   updateEntry,
   deleteEntry as dbDeleteEntry,
   nextKey,
@@ -26,7 +26,7 @@ export function useNotableOffers() {
 
   useEffect(() => {
     setIsLoading(true);
-    getSection("notable_offers")
+    getEntries("notable_offers", BLANK)
       .then(setEntries)
       .catch((err: unknown) => {
         logger.error("Failed to load notable offers", err);
@@ -52,7 +52,7 @@ export function useNotableOffers() {
       (max, e) => Math.max(max, e.order ?? 0),
       0,
     );
-    const blank: NotableOffer = { ...BLANK, order: maxOrder + 1 };
+    const blank: NotableOffer = { ...BLANK, order: maxOrder ? maxOrder + 1 : undefined };
     await updateEntry("notable_offers", key, blank);
     setEntries((prev) => ({ ...prev, [key]: blank }));
     return key;

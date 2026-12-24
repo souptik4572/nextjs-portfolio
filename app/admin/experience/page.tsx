@@ -9,6 +9,8 @@ import EntryList from "@/components/admin/EntryList";
 import EntryCard from "@/components/admin/EntryCard";
 import FormField, { inputClass } from "@/components/admin/FormField";
 import ArrayEditor from "@/components/admin/ArrayEditor";
+import FormGroup from "@/components/admin/FormGroup";
+import RowsField from "@/components/admin/RowsField";
 import SaveButton from "@/components/admin/SaveButton";
 import DeleteConfirm from "@/components/admin/DeleteConfirm";
 import DiffModal from "@/components/admin/DiffModal";
@@ -17,6 +19,7 @@ import LoadingSkeleton from "@/components/admin/LoadingSkeleton";
 import { useExperience } from "@/hooks/admin/useExperience";
 import { useDiffConfirm } from "@/hooks/admin/useDiffConfirm";
 import { ExperienceEntrySchema, type ExperienceEntryForm } from "@/lib/admin/validation";
+import { normalizeStory } from "@/lib/normalizePortfolioData";
 import { importLogo } from "@/lib/admin/importLogo";
 import { logger } from "@/lib/admin/logger";
 import type { SaveStatus } from "@/types/admin";
@@ -45,7 +48,10 @@ function ExperienceForm({ entryKey, defaultValues, onSave, requestDiff }: Experi
     formState: { errors, isDirty, isSubmitting, defaultValues: originalValues },
   } = useForm<ExperienceEntryForm>({
     resolver: zodResolver(ExperienceEntrySchema),
-    defaultValues,
+    defaultValues: {
+      ...defaultValues,
+      story: normalizeStory(defaultValues.story, defaultValues.company),
+    },
     mode: "onBlur",
   });
 
@@ -102,7 +108,11 @@ function ExperienceForm({ entryKey, defaultValues, onSave, requestDiff }: Experi
           <input id={`logo-${entryKey}`} {...register("companyLogo")} className={inputClass(!!errors.companyLogo)} placeholder="/images/companies/acme.png" />
         </FormField>
       </div>
-      <FormField label="Highlights" htmlFor={`highlights-${entryKey}`}>
+      <FormField
+        label="Highlights"
+        htmlFor={`highlights-${entryKey}`}
+        description="Listed in the terminal. The home page uses the story below, or these while the story is empty."
+      >
         <Controller
           name="highlights"
           control={control}
@@ -111,6 +121,40 @@ function ExperienceForm({ entryKey, defaultValues, onSave, requestDiff }: Experi
           )}
         />
       </FormField>
+      <FormGroup
+        title="Home page story"
+        description="This job in plain words: a summary, before and after bars, and what changed."
+        hasError={Boolean(errors.story)}
+      >
+        <FormField label="Summary" htmlFor={`story-summary-${entryKey}`}>
+          <textarea id={`story-summary-${entryKey}`} {...register("story.summary")} rows={2} className={inputClass()} placeholder="What you own, in one or two sentences" />
+        </FormField>
+        <FormField label="Engineering detail" htmlFor={`story-detail-${entryKey}`} description="Shown when a visitor turns on engineering detail">
+          <input id={`story-detail-${entryKey}`} {...register("story.detail")} className={inputClass()} placeholder="Java, Spring Boot, Redis" />
+        </FormField>
+        <p className="text-[12px] font-medium text-slate-600 dark:text-slate-400">Before and after bars</p>
+        <RowsField
+          control={control}
+          name="story.comparisons"
+          item="comparison"
+          fields={[
+            { name: "label", label: "Label", placeholder: "API response" },
+            { name: "percent", label: "Time now, as % of before", type: "number", placeholder: "60" },
+            { name: "note", label: "Note", type: "multiline", placeholder: "What the bars mean" },
+          ]}
+        />
+        <p className="text-[12px] font-medium text-slate-600 dark:text-slate-400">Outcomes</p>
+        <RowsField
+          control={control}
+          name="story.outcomes"
+          item="outcome"
+          fields={[
+            { name: "title", label: "Title", placeholder: "Approvals stopped waiting in line" },
+            { name: "detail", label: "Engineering detail", placeholder: "RBAC, decoupled approvals" },
+            { name: "text", label: "Text", type: "multiline", placeholder: "What you did and what it changed" },
+          ]}
+        />
+      </FormGroup>
       <div className="flex justify-end">
         <SaveButton status={isSubmitting ? "saving" : saveStatus} type="submit" disabled={!isDirty} />
       </div>

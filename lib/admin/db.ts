@@ -22,11 +22,41 @@ export async function getSection<K extends keyof PortfolioData>(
   return snap.val() as PortfolioData[K];
 }
 
+/** Sections that hold entries by key, such as "exp-1". */
+type Collection =
+  | "experience"
+  | "projects"
+  | "achievements"
+  | "notable_offers"
+  | "education"
+  | "impact";
+type EntryOf<K extends Collection> = NonNullable<PortfolioData[K]>[string];
+
+/**
+ * Entries of a collection with their gaps filled from `blank`. The database stores
+ * neither empty lists nor empty collections, so both come back missing.
+ */
+export async function getEntries<K extends Collection>(
+  section: K,
+  blank: EntryOf<K>,
+): Promise<Record<string, EntryOf<K>>> {
+  const snap = await get(ref(db, `/${section}`));
+  const stored = (snap.val() ?? {}) as Record<string, Partial<EntryOf<K>>>;
+  return Object.fromEntries(
+    Object.entries(stored).map(([key, entry]) => [key, { ...blank, ...entry }]),
+  );
+}
+
+/** Drops `undefined` values, such as an order that was never set; Firebase refuses them. */
+function storable<T>(data: T): T {
+  return JSON.parse(JSON.stringify(data));
+}
+
 export async function updateSection<K extends keyof PortfolioData>(
   section: K,
   data: PortfolioData[K],
 ): Promise<void> {
-  await set(ref(db, `/${String(section)}`), data);
+  await set(ref(db, `/${String(section)}`), storable(data));
 }
 
 export async function updateEntry(
@@ -34,15 +64,16 @@ export async function updateEntry(
   key: string,
   data: unknown,
 ): Promise<void> {
-  await set(ref(db, `/${section}/${key}`), data);
+  await set(ref(db, `/${section}/${key}`), storable(data));
 }
 
 export async function deleteEntry(section: string, key: string): Promise<void> {
   await remove(ref(db, `/${section}/${key}`));
 }
 
-export async function updatePath(path: string, data: unknown): Promise<void> {
-  await update(ref(db, "/"), { [path]: data });
+/** Writes several values at once, by path. Everything else keeps its value. */
+export async function updatePaths(values: Record<string, unknown>): Promise<void> {
+  await update(ref(db, "/"), storable(values));
 }
 
 /** Generate a key like "exp-3" given existing keys and a prefix. */

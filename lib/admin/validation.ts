@@ -7,6 +7,8 @@ import { z } from "zod";
 
 const urlOrEmpty = z.string().url("Must be a valid URL").or(z.literal(""));
 
+const required = z.string().trim().min(1, "Required");
+
 // ── Experience ─────────────────────────────────────────────────────────────
 
 export const ExperienceEntrySchema = z.object({
@@ -17,6 +19,18 @@ export const ExperienceEntrySchema = z.object({
   period: z.string().min(1, "Required"),
   location: z.string(),
   highlights: z.array(z.string()),
+  story: z.object({
+    summary: z.string(),
+    detail: z.string(),
+    comparisons: z.array(
+      z.object({
+        label: required,
+        percent: z.number("Enter a number").min(1, "At least 1").max(100, "At most 100"),
+        note: z.string(),
+      }),
+    ),
+    outcomes: z.array(z.object({ title: required, text: required, detail: z.string() })),
+  }),
 });
 
 export type ExperienceEntryForm = z.infer<typeof ExperienceEntrySchema>;
@@ -30,6 +44,21 @@ export const ProjectEntrySchema = z.object({
   github: urlOrEmpty,
   live: urlOrEmpty,
   order: z.number().int().nonnegative().optional(),
+  showcase: z.object({
+    summary: z.string(),
+    preview: z.enum(["code", "voice", "video", "questions"]),
+    demo: z.array(z.object({ question: required, answer: required, source: z.string() })),
+    demoStages: z.array(z.string()),
+    caseStudy: z.object({
+      lead: z.string(),
+      stepsTitle: z.string(),
+      steps: z.array(
+        z.object({ name: required, title: z.string(), plain: required, tech: z.string() }),
+      ),
+      decisions: z.array(z.object({ title: required, text: required })),
+      stack: z.array(z.object({ title: required, text: required })),
+    }),
+  }),
 });
 
 export type ProjectEntryForm = z.infer<typeof ProjectEntrySchema>;
@@ -92,6 +121,10 @@ export const PersonalSchema = z.object({
   location: z.string(),
   resume: urlOrEmpty,
   heroMeta: z.array(HeroMetaCellSchema),
+  tagline: z.string(),
+  availability: z.string(),
+  about: z.string(),
+  contactHeading: z.string(),
 });
 
 export type PersonalForm = z.infer<typeof PersonalSchema>;

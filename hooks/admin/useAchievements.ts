@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import {
-  getSection,
+  getEntries,
   updateEntry,
   deleteEntry as dbDeleteEntry,
   nextKey,
@@ -23,7 +23,7 @@ export function useAchievements() {
 
   useEffect(() => {
     setIsLoading(true);
-    getSection("achievements")
+    getEntries("achievements", BLANK)
       .then(setEntries)
       .catch((err: unknown) => {
         logger.error("Failed to load achievements", err);

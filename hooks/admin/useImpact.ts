@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import {
-  getSection,
+  getEntries,
   updateEntry,
   deleteEntry as dbDeleteEntry,
   nextKey,
@@ -24,18 +24,11 @@ export function useImpact() {
 
   useEffect(() => {
     setIsLoading(true);
-    getSection("impact")
-      .then((raw) => setEntries((raw as Record<string, ImpactStat>) ?? {}))
+    getEntries("impact", BLANK)
+      .then(setEntries)
       .catch((err: unknown) => {
-        // The `impact` node is new and may not exist yet — that's an empty
-        // editor, not an error. Only surface unexpected failures.
-        const message = err instanceof Error ? err.message : String(err);
-        if (message.includes("not found")) {
-          setEntries({});
-        } else {
-          logger.error("Failed to load impact", err);
-          setError(err instanceof Error ? err : new Error("Unknown error"));
-        }
+        logger.error("Failed to load impact", err);
+        setError(err instanceof Error ? err : new Error("Unknown error"));
       })
       .finally(() => setIsLoading(false));
   }, []);

@@ -186,7 +186,7 @@ export function buildDefaultHeroMeta(location: string): HeroMetaCell[] {
  * Pseudo-section key for the under-hero impact strip. It participates in
  * `section_order` purely for its visibility toggle — it is NOT a flow section,
  * so `getEnabledSections` filters it out (the strip renders separately under the
- * hero in `app/page.tsx`).
+ * hero in `app/(home)/page.tsx`).
  */
 export const IMPACT_SECTION_KEY = "impact";
 
@@ -248,6 +248,14 @@ export function getPageSections(data: PortfolioData): SectionKey[] {
 	return visible.includes("education")
 		? visible.filter((key) => key !== "achievements")
 		: visible;
+}
+
+/** What every home page section receives. */
+export interface SectionProps {
+	/** Which section this is; also its id, for links such as /#projects. */
+	section: SectionKey;
+	/** 1-based number shown in the heading. */
+	index: number;
 }
 
 /** Section names where space is short, such as the navigation. */

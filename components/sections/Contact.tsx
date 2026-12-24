@@ -2,7 +2,7 @@
 import ContactForm from "@/components/ContactForm";
 import WindowBar from "@/components/WindowBar";
 import { usePortfolioData } from "@/contexts/PortfolioDataContext";
-import type { SectionProps } from "@/app/page";
+import type { SectionProps } from "@/lib/data";
 
 export default function Contact({ section }: SectionProps) {
   const { personal } = usePortfolioData();

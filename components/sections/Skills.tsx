@@ -3,8 +3,7 @@ import { useMemo, useState } from "react";
 import SectionHeading from "@/components/SectionHeading";
 import WindowBar from "@/components/WindowBar";
 import { usePortfolioData } from "@/contexts/PortfolioDataContext";
-import type { SectionProps } from "@/app/page";
-import { getSectionTitle } from "@/lib/data";
+import { getSectionTitle, type SectionProps } from "@/lib/data";
 import { describeSkillUse } from "@/lib/skills";
 
 export default function Skills({ section, index }: SectionProps) {

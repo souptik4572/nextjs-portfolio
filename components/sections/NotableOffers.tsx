@@ -4,8 +4,7 @@ import CompanyLogo from "@/components/CompanyLogo";
 import SectionHeading from "@/components/SectionHeading";
 import { usePortfolioData } from "@/contexts/PortfolioDataContext";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
-import type { SectionProps } from "@/app/page";
-import { getSectionTitle, type OfferEntry } from "@/lib/data";
+import { getSectionTitle, type OfferEntry, type SectionProps } from "@/lib/data";
 
 /** Up to this many cards fit on screen together, so there is nothing to scroll. */
 const MAX_STATIC_OFFERS = 3;

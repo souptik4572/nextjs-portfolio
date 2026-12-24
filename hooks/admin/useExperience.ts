@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import {
-  getSection,
+  getEntries,
   updateEntry,
   deleteEntry as dbDeleteEntry,
   nextKey,
@@ -27,7 +27,7 @@ export function useExperience() {
 
   useEffect(() => {
     setIsLoading(true);
-    getSection("experience")
+    getEntries("experience", BLANK)
       .then(setEntries)
       .catch((err: unknown) => {
         logger.error("Failed to load experience", err);

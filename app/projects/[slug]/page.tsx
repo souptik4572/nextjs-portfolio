@@ -32,7 +32,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { project, personal } = await getProject(params);
-  if (!project) return {};
+  if (!project) notFound();
   return {
     title: `${shortTitle(project.title)} case study by ${personal.name}`,
     description: project.showcase.caseStudy.lead,
@@ -64,7 +64,7 @@ export default async function CaseStudyPage({ params }: PageProps) {
           >
             {lead}
           </p>
-          <div className="mt-8 flex flex-wrap gap-3 empty:hidden">
+          <div className="mt-8 flex flex-wrap gap-3 text-[17px] empty:hidden">
             {project.live && (
               <a
                 href={project.live}

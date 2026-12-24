@@ -38,7 +38,7 @@ const SECTION_LABELS: Record<string, string> = {
   experience: "Experience",
   skills: "Skills",
   projects: "Projects",
-  achievements: "Achievements",
+  achievements: "Achievements (shown inside Education)",
   notable_offers: "Notable Offers",
   education: "Education",
   contact: "Contact",
@@ -197,7 +197,7 @@ export default function LayoutManagerPage() {
       <div className="max-w-xl">
         <SectionCard
           title="Section Order & Visibility"
-          description="Drag to reorder. Toggle to show or hide each section."
+          description="Drag to reorder. Toggle to show or hide each section. Achievements get a section of their own only while Education is hidden."
         >
           {isLoading ? (
             <FieldSkeleton />

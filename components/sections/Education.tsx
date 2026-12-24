@@ -1,8 +1,7 @@
 "use client";
 import SectionHeading from "@/components/SectionHeading";
 import { usePortfolioData } from "@/contexts/PortfolioDataContext";
-import type { SectionProps } from "@/app/page";
-import { getSectionTitle, getVisibleSections } from "@/lib/data";
+import { getSectionTitle, getVisibleSections, type SectionProps } from "@/lib/data";
 
 interface Item {
   key: string;

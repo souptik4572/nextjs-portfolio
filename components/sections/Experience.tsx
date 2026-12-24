@@ -5,8 +5,7 @@ import SectionHeading from "@/components/SectionHeading";
 import WindowBar from "@/components/WindowBar";
 import { usePortfolioData } from "@/contexts/PortfolioDataContext";
 import { useSeen } from "@/hooks/useSeen";
-import type { SectionProps } from "@/app/page";
-import type { ExperienceEntry } from "@/lib/data";
+import type { ExperienceEntry, SectionProps } from "@/lib/data";
 import { getSectionTitle } from "@/lib/data";
 import type { Comparison } from "@/types/portfolio";
 

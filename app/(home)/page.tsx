@@ -12,15 +12,14 @@ import Intro from "@/components/sections/Intro";
 import NotableOffers from "@/components/sections/NotableOffers";
 import Projects from "@/components/sections/Projects";
 import Skills from "@/components/sections/Skills";
-import { getPageSections, getSectionTitle, isImpactEnabled, type SectionKey } from "@/lib/data";
+import {
+  getPageSections,
+  getSectionTitle,
+  isImpactEnabled,
+  type SectionKey,
+  type SectionProps,
+} from "@/lib/data";
 import { getPortfolioData } from "@/lib/getPortfolioData";
-
-export interface SectionProps {
-  /** Which section this is; also its id, for links such as /#projects. */
-  section: SectionKey;
-  /** 1-based number shown in the heading. */
-  index: number;
-}
 
 const SECTION_COMPONENTS: Record<SectionKey, React.ComponentType<SectionProps>> = {
   intro: Intro,

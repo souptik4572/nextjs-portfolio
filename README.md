@@ -2,7 +2,7 @@
 
 # Souptik Sarkar — Developer Portfolio
 
-A high-performance, data-driven personal portfolio built with **Next.js 15**, featuring a floating island navigation, dark/light mode, smooth Framer Motion animations, an interactive in-browser terminal, and a fully configurable content layer backed by Firebase Realtime Database (with a static JSON fallback).
+A data-driven personal portfolio built with **Next.js 15**: a home page with a working terminal, project case studies, light and dark themes, and an admin portal where all content is edited. Content lives in Firebase Realtime Database.
 
 [![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=nextdotjs)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -26,10 +26,10 @@ A high-performance, data-driven personal portfolio built with **Next.js 15**, fe
   - [Installation](#installation)
   - [Environment Variables](#environment-variables)
   - [Running Locally](#running-locally)
-- [Configuration](#configuration)
-  - [Content — portfolioData.json](#content--portfoliodatajson)
-  - [Section Order](#section-order)
-  - [Theme Default](#theme-default)
+- [Content](#content)
+  - [Admin portal](#admin-portal)
+  - [Database layout](#database-layout)
+  - [Starter text](#starter-text)
 - [Deployment](#deployment)
   - [Netlify (recommended)](#netlify-recommended)
   - [Vercel](#vercel)
@@ -40,9 +40,15 @@ A high-performance, data-driven personal portfolio built with **Next.js 15**, fe
 
 ## Overview
 
-This portfolio is designed as a **data-driven application** — all personal content (bio, experience, skills, projects, etc.) lives in a single JSON document (`lib/portfolioData.json`) or, optionally, in a **Firebase Realtime Database** that is fetched at request time with ISR (5-minute revalidation). Swapping personal details requires no code changes.
+All personal content (bio, experience, skills, projects and so on) is stored in a **Firebase Realtime Database** and edited in the site's own admin portal. Pages are static and refresh from the database every 5 minutes, so changing content needs no code change and no new deployment.
 
-A second route (`/dev`) exposes an **interactive browser terminal** where visitors can explore the portfolio by typing commands such as `intro`, `experience`, `skills`, and `projects`.
+| Route | What it shows |
+|---|---|
+| `/` | Home page: hero with a small terminal, impact counters, experience, projects, skills, offers, education and awards, contact |
+| `/projects` | Every project, with its full tech stack |
+| `/projects/<name>` | Case study of a project, for those that have one. The address follows the project's title |
+| `/dev` | Full-screen terminal |
+| `/admin` | Admin portal, for the owner only |
 
 ---
 
@@ -50,19 +56,17 @@ A second route (`/dev`) exposes an **interactive browser terminal** where visito
 
 | Feature | Details |
 |---|---|
-| **Floating Island Navbar** | Glassmorphism pill that dynamically generates nav links from `section_order` |
-| **Dark / Light Mode** | Class-based Tailwind dark mode; preference persisted in `localStorage` with flash-prevention inline script |
-| **Animated Sections** | Framer Motion `fadeUp` variants with staggered entrance animations across all sections |
-| **Type Animation** | Cycling role titles in the hero using `react-type-animation` |
-| **Interactive Terminal** | `/dev` route with a fully functional in-browser terminal (`react-terminal`) — type `help` to see available commands |
-| **macOS UI Elements** | Reusable `TrafficLights` and `WindowChrome` components for a polished card aesthetic |
-| **Contact Form** | Server-side API route (`/api/contact`) that sends transactional email via **Resend** |
-| **Dynamic Metadata** | `generateMetadata()` pulls `title`, `description`, and Open Graph tags from the data layer |
-| **ISR Data Fetching** | Content served from Firebase Realtime Database with a 5-minute revalidation window; falls back to static JSON |
-| **Skeleton Loading** | `PortfolioSkeleton` component shown via `app/loading.tsx` during data hydration |
-| **Scroll To Top** | Floating scroll-to-top button with smooth animation |
-| **Fully Responsive** | Mobile-first layout with hamburger menu and adaptive typography |
-| **Netlify Ready** | `netlify.toml` with `@netlify/plugin-nextjs` for zero-config deployment |
+| **Interactive terminal** | In the hero and full screen on `/dev`. Type `help` for the commands; `match` compares a pasted job post with the listed skills, `bench` draws before and after bars, `log` shows the career as a git log. Tab completes, the arrow keys recall, and typos get a suggestion |
+| **Plain-language experience** | Each job tells what changed and by how much. A switch adds the engineering detail |
+| **Project demos and case studies** | The first project answers sample questions on the home page; a case study walks through how the project works |
+| **Skills explorer** | Select a skill to see which job or project used it |
+| **Command palette** | `⌘K` / `Ctrl+K` jumps to any section, link or action |
+| **Guided tour** | A short walk through the highlights of the page |
+| **Light and dark themes** | The default comes from the database; a visitor's choice is remembered in `localStorage` |
+| **Link preview image** | `/opengraph-image` is drawn from the current name, tagline and first before/after comparison |
+| **Contact form** | `/api/contact` sends the message by email through **Resend** |
+| **Admin portal** | Edits the content, order and visibility of every section. Edits are shown for review before they are saved |
+| **Accessible motion** | Animations stay off for visitors who ask their system for reduced motion |
 
 ---
 
@@ -77,19 +81,20 @@ A second route (`/dev`) exposes an **interactive browser terminal** where visito
 **Styling**
 
 - [Tailwind CSS 3](https://tailwindcss.com/) — utility-first CSS with class-based dark mode
-- [Framer Motion 11](https://www.framer.com/motion/) — animation library
-- [FontShare](https://www.fontshare.com/) — Clash Display (headings), Archivo (body), JetBrains Mono (labels and code)
+- Component styles and motion in plain CSS (`app/site.css`), including scroll-driven animations
+- [Archivo](https://fonts.google.com/specimen/Archivo) through `next/font`; the terminal uses the system's monospace font
 
 **UI Components & Libraries**
 
 - [Lucide React](https://lucide.dev/) — icon set
-- [react-type-animation](https://react-type-animation.netlify.app/) — typing effect
-- [react-terminal](https://github.com/bony2023/react-terminal) — in-browser terminal
+- [Zustand](https://zustand.docs.pmnd.rs/) — small shared stores (active section, tour, admin session)
+- [React Hook Form](https://react-hook-form.com/) with [Zod](https://zod.dev/), [dnd kit](https://dndkit.com/) and [Framer Motion](https://www.framer.com/motion/) — admin portal only
 
 **Backend / API**
 
 - [Resend](https://resend.com/) — transactional email for the contact form
-- [Firebase Realtime Database](https://firebase.google.com/docs/database) — optional live data source (REST API)
+- [Firebase Realtime Database](https://firebase.google.com/docs/database) — content, read over its REST API
+- [Firebase Authentication](https://firebase.google.com/docs/auth) — sign-in for the admin portal
 
 **Deployment**
 
@@ -102,50 +107,35 @@ A second route (`/dev`) exposes an **interactive browser terminal** where visito
 ```
 nextjs-portfolio/
 ├── app/
-│   ├── layout.tsx            # Root layout — fonts, ThemeProvider, PortfolioDataProvider
-│   ├── page.tsx              # Home page — renders sections from section_order
-│   ├── loading.tsx           # Suspense skeleton shown during data fetch
-│   ├── globals.css           # Base styles & CSS variables
-│   ├── api/
-│   │   └── contact/
-│   │       └── route.ts      # POST handler — sends email via Resend
-│   └── dev/
-│       └── page.tsx          # Interactive terminal page (/dev)
+│   ├── layout.tsx              # Fonts, metadata, theme and data providers
+│   ├── site.css                # Design tokens, components and motion of the public pages
+│   ├── globals.css             # Tailwind and the admin portal's base styles
+│   ├── opengraph-image.tsx     # Link preview image
+│   ├── not-found.tsx
+│   ├── (home)/                 # Home page and its loading skeleton
+│   ├── projects/               # All projects, and [slug]/ for case studies
+│   ├── dev/                    # Full-screen terminal
+│   ├── admin/                  # Admin portal, one folder per section
+│   └── api/
+│       ├── contact/            # Sends the contact form through Resend
+│       └── import-logo/        # Fetches a company logo for the admin portal
 ├── components/
-│   ├── Navbar.tsx            # Floating island nav with dark-mode toggle
-│   ├── Footer.tsx
-│   ├── ContactForm.tsx       # Controlled form wired to /api/contact
-│   ├── Modal.tsx             # Generic modal wrapper
-│   ├── MacOSElements.tsx     # TrafficLights & WindowChrome UI primitives
-│   ├── TerminalSection.tsx   # react-terminal integration with custom commands
-│   ├── TerminalWrapper.tsx   # Dynamic import wrapper (SSR disabled)
-│   ├── PortfolioSkeleton.tsx # Loading skeleton
-│   ├── ScrollToTop.tsx
-│   ├── InteractiveCodingList.tsx
-│   └── sections/
-│       ├── Intro.tsx         # Hero — name, type animation, coding profiles
-│       ├── Experience.tsx
-│       ├── Skills.tsx
-│       ├── Projects.tsx
-│       ├── Achievements.tsx
-│       ├── NotableOffers.tsx
-│       ├── Education.tsx
-│       └── Contact.tsx
-├── contexts/
-│   ├── ThemeContext.tsx       # Theme state + localStorage persistence
-│   └── PortfolioDataContext.tsx
+│   ├── sections/               # Home page sections
+│   ├── terminal/               # commands.ts (list), output.tsx (what each prints), CommandLine.tsx
+│   ├── admin/                  # Form controls and layout of the admin portal
+│   └── …                       # Navbar, CommandPalette, Tour, ProjectDemo, CaseStudySteps, …
+├── contexts/                   # Theme, portfolio data, admin layout
+├── hooks/                      # Public hooks, and admin/ for loading and saving each section
+├── store/                      # Zustand stores
+├── types/                      # Shape of the stored content
 ├── lib/
-│   ├── data.ts               # TypeScript types + static JSON import
-│   ├── getPortfolioData.ts   # Firebase fetch with ISR + static fallback
-│   └── portfolioData.json    # ← Single source of truth for all content
-├── public/
-│   └── images/
-│       ├── coding-profiles/  # GitHub, LeetCode, HackerRank, etc.
-│       └── companies/        # Employer & offer company logos
-├── netlify.toml
-├── next.config.mjs
-├── tailwind.config.ts
-└── tsconfig.json
+│   ├── getPortfolioData.ts     # Reads the database, refreshed every 5 minutes
+│   ├── normalizePortfolioData.ts  # Fills gaps, drops drafts and sorts, so components can trust the data
+│   ├── data.ts                 # Section keys, order and names
+│   ├── starterContent.ts       # Wording used until a field is saved
+│   ├── siteMotion.ts           # Pointer and background effects
+│   └── admin/                  # Firebase access, form validation, change review
+└── public/images/              # Coding profile and company logos
 ```
 
 ---
@@ -204,43 +194,44 @@ The interactive terminal is available at [http://localhost:3000/dev](http://loca
 
 ---
 
-## Configuration
+## Content
 
-### Content — portfolioData.json
+### Admin portal
 
-All personal content is centralised in [`lib/portfolioData.json`](lib/portfolioData.json). Edit this file (or mirror its schema in Firebase) to personalise the portfolio. The top-level keys are:
+Sign in at `/admin/login` with the account whose user ID is allowed. Each section has its own page:
+
+| Page | What it edits |
+|---|---|
+| Intro | Name, roles, tagline, availability, bio, terminal facts, contact text and links, coding profiles |
+| Impact | Counters under the hero |
+| Experience | Jobs: highlights, and the home page story with its before/after bars and outcomes |
+| Projects | Projects and their order, home page card, demo questions, case study |
+| Skills, Achievements, Education, Notable Offers | The matching sections |
+| Layout | Which sections are visible, and in what order |
+| Meta & SEO | Page titles and descriptions, terminal texts, default theme |
+
+A saved change appears on the site within about 5 minutes.
+
+### Database layout
 
 | Key | Description |
 |---|---|
-| `layout.section_order` | Ordered list of section keys rendered on the home page |
-| `theme.defaultMode` | Default colour scheme (`"light"` \| `"dark"`) |
-| `meta` | SEO metadata — `title`, `description`, `keywords`, Open Graph fields |
-| `terminal` | Branding strings for the `/dev` terminal page |
-| `personal` | Name, role, bio, email, LinkedIn, coding profiles, location, resume URL |
-| `skills` | Categorised skill lists (languages, frameworks, databases, infra, etc.) |
-| `experience` | Work history — company, role, period, highlights |
-| `projects` | Side projects — title, tech stack, description, GitHub & live links |
-| `achievements` | Awards, hackathons, and notable recognitions |
-| `notable_offers` | Job offers received — company, role, date, visibility flag |
-| `education` | Degrees — institution, degree, period, GPA |
+| `layout.section_order` | `{ enabled, order }` for each section |
+| `theme.defaultMode` | Theme for first-time visitors (`"light"` or `"dark"`) |
+| `meta` | `title`, `description`, `keywords` and Open Graph fields |
+| `terminal` | Prompt, window title and welcome text of the terminal |
+| `personal` | Name, roles, bio, links, tagline, availability, coding profiles |
+| `impact` | Counters: value, suffix, label |
+| `skills` | Skill groups and their items |
+| `experience` | Jobs. `story` holds the plain-language version |
+| `projects` | Projects. `showcase` holds the home page card, the demo and the case study |
+| `achievements` | Awards, hackathons and other recognition |
+| `notable_offers` | Offers received; `visible` hides one |
+| `education` | Degrees |
 
-### Section Order
+### Starter text
 
-The home page renders sections **dynamically** from `layout.section_order`. To reorder, add, or remove a section, update that array:
-
-```json
-"section_order": ["intro", "experience", "skills", "projects", "education", "contact"]
-```
-
-### Theme Default
-
-Set the default colour scheme for first-time visitors:
-
-```json
-"theme": { "defaultMode": "dark" }
-```
-
-User preference is always saved to `localStorage` and takes precedence on subsequent visits.
+Some fields came with the redesign, such as the tagline, job stories and case studies. Until one of them is saved in the admin portal, the site shows the wording from `lib/starterContent.ts`. The admin forms start from the same wording, and whatever is saved there wins, including a field that was cleared.
 
 ---
 

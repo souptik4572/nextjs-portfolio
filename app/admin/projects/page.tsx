@@ -26,6 +26,9 @@ import AdminShell from "@/components/admin/AdminShell";
 import EntryList from "@/components/admin/EntryList";
 import EntryCard from "@/components/admin/EntryCard";
 import FormField, { inputClass } from "@/components/admin/FormField";
+import ArrayEditor from "@/components/admin/ArrayEditor";
+import FormGroup from "@/components/admin/FormGroup";
+import RowsField from "@/components/admin/RowsField";
 import TagInput from "@/components/admin/TagInput";
 import SaveButton from "@/components/admin/SaveButton";
 import DeleteConfirm from "@/components/admin/DeleteConfirm";
@@ -35,9 +38,18 @@ import LoadingSkeleton from "@/components/admin/LoadingSkeleton";
 import { useProjects } from "@/hooks/admin/useProjects";
 import { useDiffConfirm } from "@/hooks/admin/useDiffConfirm";
 import { ProjectEntrySchema, type ProjectEntryForm } from "@/lib/admin/validation";
+import { SECTION_LABELS } from "@/lib/data";
+import { normalizeShowcase } from "@/lib/normalizePortfolioData";
 import { logger } from "@/lib/admin/logger";
 import type { SaveStatus } from "@/types/admin";
-import type { ProjectEntry } from "@/types/portfolio";
+import type { ProjectEntry, ProjectPreview } from "@/types/portfolio";
+
+const PREVIEWS: Record<ProjectPreview, string> = {
+  code: "Code",
+  voice: "Voice chat",
+  video: "Video",
+  questions: "Questions",
+};
 
 interface ProjectFormProps {
   entryKey: string;
@@ -61,7 +73,10 @@ function ProjectForm({ entryKey, defaultValues, onSave, requestDiff }: ProjectFo
     formState: { errors, isDirty, isSubmitting, defaultValues: originalValues },
   } = useForm<ProjectEntryForm>({
     resolver: zodResolver(ProjectEntrySchema),
-    defaultValues,
+    defaultValues: {
+      ...defaultValues,
+      showcase: normalizeShowcase(defaultValues.showcase, defaultValues.github),
+    },
     mode: "onBlur",
   });
 
@@ -103,6 +118,88 @@ function ProjectForm({ entryKey, defaultValues, onSave, requestDiff }: ProjectFo
           <input id={`live-${entryKey}`} type="url" {...register("live")} className={inputClass(!!errors.live)} placeholder="https://…" />
         </FormField>
       </div>
+      <FormGroup
+        title="Home page card"
+        description="Short text, picture and the questions visitors can try."
+        hasError={[
+          errors.showcase?.summary,
+          errors.showcase?.preview,
+          errors.showcase?.demo,
+          errors.showcase?.demoStages,
+        ].some(Boolean)}
+      >
+        <FormField label="Short description" htmlFor={`summary-${entryKey}`} description="In plain words. When empty, the card uses the description above.">
+          <textarea id={`summary-${entryKey}`} {...register("showcase.summary")} rows={2} className={inputClass()} />
+        </FormField>
+        <FormField label="Picture" htmlFor={`preview-${entryKey}`} error={errors.showcase?.preview?.message}>
+          <select id={`preview-${entryKey}`} {...register("showcase.preview")} className={inputClass(!!errors.showcase?.preview)}>
+            {Object.entries(PREVIEWS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </FormField>
+        <p className="text-[12px] font-medium text-slate-600 dark:text-slate-400">
+          Demo questions (shown for the first project)
+        </p>
+        <RowsField
+          control={control}
+          name="showcase.demo"
+          item="question"
+          fields={[
+            { name: "question", label: "Question" },
+            { name: "source", label: "Answer comes from", options: { "": "No source", ...SECTION_LABELS } },
+            { name: "answer", label: "Answer", type: "multiline" },
+          ]}
+        />
+        <FormField label="Demo stages" htmlFor={`stages-${entryKey}`} description="Light up one by one on the way to an answer">
+          <Controller name="showcase.demoStages" control={control} render={({ field }) => <ArrayEditor value={field.value} onChange={field.onChange} addLabel="Add stage" />} />
+        </FormField>
+      </FormGroup>
+      <FormGroup
+        title="Case study page"
+        description="The project's own page: how it works, the decisions and the tools."
+        hasError={Boolean(errors.showcase?.caseStudy)}
+      >
+        <FormField label="Introduction" htmlFor={`lead-${entryKey}`}>
+          <textarea id={`lead-${entryKey}`} {...register("showcase.caseStudy.lead")} rows={3} className={inputClass()} />
+        </FormField>
+        <FormField label="Heading above the steps" htmlFor={`steps-title-${entryKey}`}>
+          <input id={`steps-title-${entryKey}`} {...register("showcase.caseStudy.stepsTitle")} className={inputClass()} placeholder="What happens when you ask" />
+        </FormField>
+        <RowsField
+          control={control}
+          name="showcase.caseStudy.steps"
+          item="step"
+          fields={[
+            { name: "name", label: "Button label", placeholder: "Search" },
+            { name: "title", label: "Title" },
+            { name: "plain", label: "In plain words", type: "multiline" },
+            { name: "tech", label: "Engineering detail", type: "multiline" },
+          ]}
+        />
+        <p className="text-[12px] font-medium text-slate-600 dark:text-slate-400">Decisions</p>
+        <RowsField
+          control={control}
+          name="showcase.caseStudy.decisions"
+          item="decision"
+          fields={[
+            { name: "title", label: "Title" },
+            { name: "text", label: "Reason", type: "multiline" },
+          ]}
+        />
+        <p className="text-[12px] font-medium text-slate-600 dark:text-slate-400">Built with</p>
+        <RowsField
+          control={control}
+          name="showcase.caseStudy.stack"
+          item="area"
+          fields={[
+            { name: "title", label: "Area", placeholder: "Search" },
+            { name: "text", label: "Tools", placeholder: "Elasticsearch, Redis" },
+          ]}
+        />
+      </FormGroup>
       <div className="flex justify-end">
         <SaveButton status={isSubmitting ? "saving" : saveStatus} type="submit" disabled={!isDirty} />
       </div>
@@ -154,7 +251,7 @@ function sortKeysByOrder(
     const oa = entries[a]?.order ?? Number.POSITIVE_INFINITY;
     const ob = entries[b]?.order ?? Number.POSITIVE_INFINITY;
     if (oa !== ob) return oa - ob;
-    return a.localeCompare(b);
+    return a.localeCompare(b, "en", { numeric: true });
   });
 }
 

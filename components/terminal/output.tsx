@@ -532,6 +532,14 @@ function Unknown({ arg }: { arg: string }) {
   );
 }
 
+function Whoami() {
+  return <p className="cli-ok">{usePortfolioData().terminal.whoamiOutput}</p>;
+}
+
+function Pwd() {
+  return <p>{usePortfolioData().terminal.pwdPath}</p>;
+}
+
 /** What each command prints. `arg` is what followed it, or what running it returned. */
 export const OUTPUT: Record<
   Exclude<CommandName, "clear"> | "unknown",
@@ -568,8 +576,8 @@ export const OUTPUT: Record<
       </p>
     ),
   ls: Files,
-  whoami: () => <p className="cli-ok">{usePortfolioData().terminal.whoamiOutput}</p>,
-  pwd: () => <p>{usePortfolioData().terminal.pwdPath}</p>,
+  whoami: Whoami,
+  pwd: Pwd,
   date: ({ arg }) => <p className="cli-key">{arg}</p>,
   coffee: Coffee,
   sudo: Sudo,

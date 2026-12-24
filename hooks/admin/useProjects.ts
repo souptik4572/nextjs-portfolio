@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import {
-  getSection,
+  getEntries,
   updateEntry,
   deleteEntry as dbDeleteEntry,
   nextKey,
@@ -25,7 +25,7 @@ export function useProjects() {
 
   useEffect(() => {
     setIsLoading(true);
-    getSection("projects")
+    getEntries("projects", BLANK)
       .then(setEntries)
       .catch((err: unknown) => {
         logger.error("Failed to load projects", err);
@@ -50,7 +50,7 @@ export function useProjects() {
       (max, e) => Math.max(max, e.order ?? 0),
       0,
     );
-    const blank: ProjectEntry = { ...BLANK, order: maxOrder + 1 };
+    const blank: ProjectEntry = { ...BLANK, order: maxOrder ? maxOrder + 1 : undefined };
     await updateEntry("projects", key, blank);
     setEntries((prev) => ({ ...prev, [key]: blank }));
     return key;

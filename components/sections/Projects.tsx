@@ -6,8 +6,7 @@ import ProjectPreview from "@/components/ProjectPreview";
 import SectionHeading from "@/components/SectionHeading";
 import WindowBar from "@/components/WindowBar";
 import { usePortfolioData } from "@/contexts/PortfolioDataContext";
-import type { SectionProps } from "@/app/page";
-import { getSectionTitle, type ProjectEntry } from "@/lib/data";
+import { getSectionTitle, type ProjectEntry, type SectionProps } from "@/lib/data";
 import {
   caseStudyPath,
   FEATURED_COUNT,

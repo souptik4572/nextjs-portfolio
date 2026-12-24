@@ -178,7 +178,7 @@ function sortKeysByOrder(
     const oa = entries[a]?.order ?? Number.POSITIVE_INFINITY;
     const ob = entries[b]?.order ?? Number.POSITIVE_INFINITY;
     if (oa !== ob) return oa - ob;
-    return a.localeCompare(b);
+    return a.localeCompare(b, "en", { numeric: true });
   });
 }
 

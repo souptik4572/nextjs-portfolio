@@ -36,7 +36,7 @@ export function renderValue(value: unknown): string {
   }
   const str = String(value).trim();
   if (str.length === 0) return "( empty )";
-  return str.length > 90 ? str.slice(0, 90) + "…" : str;
+  return str.length > 400 ? str.slice(0, 400) + "…" : str;
 }
 
 /** Returns added items in `after` that are not in `before`. */
@@ -67,44 +67,38 @@ function isEqual(a: unknown, b: unknown): boolean {
   return false;
 }
 
+const isBlank = (value: unknown) =>
+  value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0);
+
+/** An object, or a list of them: something whose parts can be compared one by one. */
+function isNested(value: unknown): value is Record<string, unknown> {
+  if (Array.isArray(value)) return value.some((item) => typeof item === "object");
+  return typeof value === "object" && value !== null;
+}
+
 /**
- * Compute a flat diff between two plain objects (one level deep).
- * Arrays of strings get special treatment to show added/removed items.
+ * Lists the fields that differ between two objects, however deeply nested.
+ * Lists of strings stay whole, so the review can show added and removed items.
  */
 export function computeDiff(
   before: Record<string, unknown>,
   after: Record<string, unknown>,
+  parent?: Pick<DiffEntry, "path" | "label">,
 ): DiffEntry[] {
-  const entries: DiffEntry[] = [];
+  return [...new Set([...Object.keys(before), ...Object.keys(after)])].flatMap((key) => {
+    const [old, next] = [before[key], after[key]];
+    if (isEqual(old, next) || (isBlank(old) && isBlank(next))) return [];
 
-  const allKeys = new Set([...Object.keys(before), ...Object.keys(after)]);
-
-  for (const key of allKeys) {
-    const bVal = before[key];
-    const aVal = after[key];
-
-    if (isEqual(bVal, aVal)) continue;
-
-    const label = toLabel(key);
-
-    if (
-      Array.isArray(bVal) &&
-      Array.isArray(aVal) &&
-      bVal.every((v) => typeof v === "string") &&
-      aVal.every((v) => typeof v === "string")
-    ) {
-      // For string arrays, emit one top-level entry summarising the change
-      entries.push({ path: key, label, before: bVal, after: aVal, type: "changed" });
-    } else if (bVal === undefined) {
-      entries.push({ path: key, label, before: bVal, after: aVal, type: "added" });
-    } else if (aVal === undefined) {
-      entries.push({ path: key, label, before: bVal, after: aVal, type: "removed" });
-    } else {
-      entries.push({ path: key, label, before: bVal, after: aVal, type: "changed" });
+    // Items of a list are counted from one.
+    const name = /^\d+$/.test(key) ? String(Number(key) + 1) : toLabel(key);
+    const path = parent ? `${parent.path}.${key}` : key;
+    const label = parent ? `${parent.label} › ${name}` : name;
+    if ((isNested(old) || isBlank(old)) && (isNested(next) || isBlank(next))) {
+      return computeDiff(isNested(old) ? old : {}, isNested(next) ? next : {}, { path, label });
     }
-  }
-
-  return entries;
+    const type = old === undefined ? "added" : next === undefined ? "removed" : "changed";
+    return [{ path, label, before: old, after: next, type }];
+  });
 }
 
 /** For string-array fields, compute the item-level delta for display. */
